@@ -16,6 +16,7 @@
 
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import { FontAwesome6 } from "@expo/vector-icons";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/RootNavigator";
 import SpotlightMark from "../../components/SpotlightMark";
@@ -43,7 +44,7 @@ export default function AccountTypeScreen() {
           style={styles.optionCard}
           onPress={() => navigation.navigate("VendorLogin")}
         >
-          <Text style={styles.optionIcon}>🏪</Text>
+          <FontAwesome6 name="store" size={26} color={colors.primary} style={styles.optionIcon} />
           <Text style={styles.optionTitle}>Vendor Login</Text>
           <Text style={styles.optionSubtitle}>Manage your business listing</Text>
         </TouchableOpacity>
@@ -52,7 +53,7 @@ export default function AccountTypeScreen() {
           style={styles.optionCard}
           onPress={() => navigation.navigate("CustomerLogin")}
         >
-          <Text style={styles.optionIcon}>👤</Text>
+          <FontAwesome6 name="user" size={26} color={colors.primary} style={styles.optionIcon} />
           <Text style={styles.optionTitle}>Customer Login</Text>
           <Text style={styles.optionSubtitle}>Favorites, reviews & search history</Text>
         </TouchableOpacity>

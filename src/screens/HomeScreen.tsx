@@ -261,7 +261,12 @@ export default function HomeScreen() {
         <Text style={styles.taglineWord}>CONNECT</Text><Text style={styles.taglineDot}>.</Text>
       </Text>
 
-      {connected === false && <Text style={styles.connectionWarning}>⚠ Couldn't reach the database</Text>}
+      {connected === false && (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginBottom: 12 }}>
+          <FontAwesome6 name="triangle-exclamation" size={12} color={colors.warning} />
+          <Text style={[styles.connectionWarning, { marginBottom: 0 }]}>Couldn't reach the database</Text>
+        </View>
+      )}
 
       {/* PATH 1: Direct category jump — a "definite move" */}
       <View style={styles.sectionHeaderRow}>

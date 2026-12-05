@@ -296,7 +296,10 @@ export default function PortfolioScreen() {
                 <View style={styles.recSection}>
                   {!rec && requestingId !== item.id && (
                     <TouchableOpacity onPress={() => openRequestForm(item.id)}>
-                      <Text style={styles.recRequestLink}>✉ Request recommendation from client</Text>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        <FontAwesome6 name="envelope" size={12} color={colors.primary} />
+                        <Text style={styles.recRequestLink}>Request recommendation from client</Text>
+                      </View>
                     </TouchableOpacity>
                   )}
                   {!rec && requestingId === item.id && (
@@ -313,7 +316,10 @@ export default function PortfolioScreen() {
                     </View>
                   )}
                   {rec && rec.status === "pending" && (
-                    <Text style={styles.recPending}>🕐 Recommendation requested from {rec.recommender_email} — awaiting their response.</Text>
+                    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
+                      <FontAwesome6 name="clock" size={12} color={colors.textSecondary} style={{ marginTop: 2 }} />
+                      <Text style={[styles.recPending, { flex: 1 }]}>Recommendation requested from {rec.recommender_email} — awaiting their response.</Text>
+                    </View>
                   )}
                   {rec && rec.status === "submitted" && (
                     <Text style={styles.recSubmitted}>

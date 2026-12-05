@@ -270,7 +270,7 @@ export default function DashboardHomeScreen() {
       <View style={styles.card}>
         <View style={styles.statusTop}>
           <View style={[styles.statusIcon, { backgroundColor: complete ? "#dcfce7" : "#fef3c7" }]}>
-            <Text style={{ color: complete ? "#166534" : "#92400e", fontWeight: "700" }}>✔</Text>
+            <FontAwesome6 name="check" size={14} color={complete ? "#166534" : "#92400e"} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={styles.cardLabel}>Profile Status</Text>
@@ -281,8 +281,13 @@ export default function DashboardHomeScreen() {
 
         {checklistItems.map((item, i) => (
           <View key={i} style={styles.checkRow}>
-            <Text style={{ color: item.ok ? colors.success : colors.error }}>{item.ok ? "✔" : "✖"}</Text>
-            <Text style={styles.checkLabel}>{item.label}</Text>
+            <FontAwesome6
+              name={item.ok ? "check" : "xmark"}
+              size={12}
+              color={item.ok ? "#16a34a" : "#dc2626"}
+              style={{ width: 14, textAlign: "center" }}
+            />
+            <Text style={[styles.checkLabel, { color: item.ok ? "#16a34a" : "#dc2626" }]}>{item.label}</Text>
           </View>
         ))}
 
@@ -346,7 +351,10 @@ export default function DashboardHomeScreen() {
 
             {offerOn && (
               <Animated.View style={[styles.card, styles.offerCard, { opacity: pulse }]}>
-                <Text style={styles.offerTitle}>🎁 Launch bonus: 3 months FREE</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <FontAwesome6 name="gift" size={15} color={colors.primary} />
+                  <Text style={styles.offerTitle}>Launch bonus: 3 months FREE</Text>
+                </View>
                 <Text style={styles.offerText}>
                   Pay for any yearly plan (new or renewal) on or before 31 December 2026 and get 3 extra months on top. {offerDays} {offerDays === 1 ? "day" : "days"} left.
                 </Text>
