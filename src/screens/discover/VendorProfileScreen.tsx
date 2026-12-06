@@ -300,8 +300,13 @@ export default function VendorProfileScreen() {
 
     const { data: v } = await supabase.from("vendors").select("*").eq("slug", slug).maybeSingle();
     if (!v) { setLoading(false); return; }
-    setVendor(v);
     const owner = !!(user && v.auth_user_id === user.id);
+    // A business with no product or service is not public. Only its owner can open it.
+    if (!owner) {
+      const { data: listed } = await supabase.rpc("vendor_is_listed", { p_vendor_id: v.id });
+      if (listed === false) { setLoading(false); return; }
+    }
+    setVendor(v);
     setIsOwner(owner);
     // Same as the website: record one profile view per visit, visitors only.
     if (!owner && viewLoggedFor.current !== v.id) {

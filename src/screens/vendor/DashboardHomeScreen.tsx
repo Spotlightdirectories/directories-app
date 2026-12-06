@@ -37,6 +37,7 @@ import { supabase } from "../../lib/supabase";
 import { usePullRefresh } from "../../lib/usePullRefresh";
 import { openWebPageSignedIn } from "../../lib/webHandoff";
 import SpotlightMark from "../../components/SpotlightMark";
+import ReferralCard from "../../components/ReferralCard";
 import { colors } from "../../theme/colors";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "DashboardHome">;
@@ -366,6 +367,9 @@ export default function DashboardHomeScreen() {
           </>
         );
       })()}
+
+      {/* REFERRAL CARD (free: reward progress; paid: partner nudge) */}
+      <ReferralCard />
 
       {/* BUSINESS QUICK INFO */}
       <View style={styles.card}>

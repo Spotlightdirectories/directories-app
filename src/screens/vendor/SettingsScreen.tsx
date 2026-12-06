@@ -142,7 +142,7 @@ export default function SettingsScreen() {
   function confirmClose() {
     Alert.alert(
       "Close your account?",
-      "Your listing is hidden immediately. You have 14 days to change your mind and restore it. After that the closure is final, and within 30 more days all your data is permanently erased: profile, products, services, photos, videos, documents, contact details and login.\n\nWe keep only subscription invoices and payment receipts, which we must retain for accounting and reporting.\n\nClosing your account does NOT cancel or refund any active subscription. All payments are final.",
+      "Your listing is hidden immediately. You have 14 days to change your mind and restore it. After that the closure is final, and within 30 more days all your data is permanently erased: profile, products, services, photos, videos, documents, contact details and login.\n\nWe keep only subscription invoices and payment receipts, which we must retain for accounting and reporting.\n\nClosing your account does NOT by itself cancel or refund any active subscription. Refunds are available within 7 days of payment; after 7 days payments are non-refundable.",
       [
         { text: "Cancel", style: "cancel" },
         { text: "Close Account", style: "destructive", onPress: doClose },
@@ -315,7 +315,7 @@ export default function SettingsScreen() {
           <Text style={styles.rowTitle}>Permanently disable your business listing and vendor access on Spotlight.</Text>
           <View style={styles.warnBox}>
             <Text style={styles.note}>
-              Closing your account will immediately disable your vendor access and remove your public profile from Spotlight. Your subscription remains non-refundable and all payments are final.
+              Closing your account will immediately disable your vendor access and remove your public profile from Spotlight. Closing does not cancel or refund your subscription. Refunds are available within 7 days of payment; after 7 days payments are non-refundable.
               {"\n\n"}
               You have 14 days to restore your account. After that the closure is final and cannot be undone. Within 30 days after that, all your data is permanently erased, apart from invoices and payment receipts that we are required to keep for accounting and reporting.
             </Text>
