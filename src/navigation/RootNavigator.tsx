@@ -61,7 +61,7 @@ export type RootStackParamList = {
     userLng?: number;
     radius?: number;
   };
-  VendorProfile: { slug: string; openReview?: boolean };
+  VendorProfile: { slug: string; openReview?: boolean; branchId?: number };
   ProductDetail: { vendorSlug: string; productSlug: string };
   ServiceDetail: { vendorSlug: string; serviceSlug: string };
   DashboardHome: undefined;

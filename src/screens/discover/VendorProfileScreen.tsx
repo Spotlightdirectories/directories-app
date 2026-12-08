@@ -161,9 +161,10 @@ type Vendor = {
 
 type SocialLink = { id: string; platform: string; url: string };
 type Review = { reviewer_name: string; review_text: string; created_at: string; customer_id: string | null };
-type Product = { id: string; slug: string; product_name: string; display_subcategory?: string | null; price: number; primary_image_url: string | null };
+type Product = { id: string; slug: string; product_name: string; display_subcategory?: string | null; price: number; primary_image_url: string | null; available_location_ids?: number[] | null };
 type Service = {
   id: string; slug: string; service_name: string; starting_price: number; short_description: string | null; representative_image_url?: string | null;
+  available_location_ids?: number[] | null;
 };
 type PortfolioItem = {
   id: string; title: string; description: string | null; client_name: string | null;
@@ -231,6 +232,8 @@ export default function VendorProfileScreen() {
   const route = useRoute<Route>();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { slug } = route.params;
+  // Opened from a branch card in search: show only what is available at that branch.
+  const branchViewId = route.params?.branchId ?? null;
 
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
@@ -558,6 +561,19 @@ export default function VendorProfileScreen() {
     const { data: updated } = await supabase.from("vendors").select("average_rating, reviews_count").eq("id", vendor.id).maybeSingle();
     if (updated) setVendor((v) => v ? { ...v, ...updated } : v);
   }
+
+  // "Available at": items can be limited to some locations (0 = head office, other numbers = branch ids).
+  // On the main page every item shows where it is available; opened from a branch card, only that branch's items.
+  const availableAtLabel = (ids?: number[] | null): string | null => {
+    if (!ids || ids.length === 0) return null;
+    return ids
+      .map((id) => (id === 0 ? "Head office" : branches.find((b) => Number(b.id) === id)?.branch_name || "Branch"))
+      .join(", ");
+  };
+  const atThisLocation = (ids?: number[] | null) =>
+    branchViewId == null || !ids || ids.length === 0 || ids.includes(branchViewId);
+  const visibleProducts = products.filter((p) => atThisLocation(p.available_location_ids));
+  const visibleServices = services.filter((s) => atThisLocation(s.available_location_ids));
 
   if (loading) {
     return <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>;
@@ -1160,14 +1176,14 @@ export default function VendorProfileScreen() {
         )}
 
         {/* PRODUCTS & SERVICES */}
-        {(products.length > 0 || services.length > 0) && (
+        {(visibleProducts.length > 0 || visibleServices.length > 0) && (
           <View style={styles.sectionCard} onLayout={(e) => { catalogY.current = e.nativeEvent.layout.y; }}>
             <Text style={styles.sectionTitle}>Products & Services</Text>
-            {products.length > 0 && (
+            {visibleProducts.length > 0 && (
               <>
                 <Text style={styles.subheading}>Products</Text>
                 <View style={styles.productGrid}>
-                  {products.map((p) => (
+                  {visibleProducts.map((p) => (
                     <TouchableOpacity
                       key={p.id}
                       style={styles.productCard}
@@ -1176,6 +1192,7 @@ export default function VendorProfileScreen() {
                       <ThumbImage uri={p.primary_image_url || "https://spotlightdirectories.com/images/spotlightlogo-512.png"} style={styles.productImage} />
                       {p.display_subcategory ? <Text style={{ color: colors.textSecondary, fontSize: 11, marginTop: 4 }} numberOfLines={1}>{p.display_subcategory}</Text> : null}
                       <Text style={styles.productName} numberOfLines={2}>{p.product_name}</Text>
+                      {branchViewId == null && availableAtLabel(p.available_location_ids) ? <Text style={{ color: colors.textSecondary, fontSize: 11, marginTop: 2 }} numberOfLines={2}>Available at: {availableAtLabel(p.available_location_ids)}</Text> : null}
                       <Text style={styles.productPrice}>₦{Number(p.price || 0).toLocaleString()}</Text>
                       {vendor.is_sponsored && <Text style={styles.sponsoredTag}>SPONSORED</Text>}
                     </TouchableOpacity>
@@ -1183,10 +1200,10 @@ export default function VendorProfileScreen() {
                 </View>
               </>
             )}
-            {services.length > 0 && (
+            {visibleServices.length > 0 && (
               <>
-                <Text style={[styles.subheading, { marginTop: products.length > 0 ? 20 : 0 }]}>Services</Text>
-                {services.map((s) => (
+                <Text style={[styles.subheading, { marginTop: visibleProducts.length > 0 ? 20 : 0 }]}>Services</Text>
+                {visibleServices.map((s) => (
                   <TouchableOpacity
                     key={s.id}
                     style={styles.serviceCard}
@@ -1196,6 +1213,7 @@ export default function VendorProfileScreen() {
                       <ThumbImage uri={s.representative_image_url || "https://spotlightdirectories.com/images/spotlightlogo-512.png"} style={styles.serviceImage} />
                       <Text style={[styles.serviceName, { flex: 1 }]}>{s.service_name}</Text>
                     </View>
+                    {branchViewId == null && availableAtLabel(s.available_location_ids) ? <Text style={{ color: colors.textSecondary, fontSize: 11, marginBottom: 4 }}>Available at: {availableAtLabel(s.available_location_ids)}</Text> : null}
                     {s.short_description && <Text style={styles.serviceDescription} numberOfLines={2}>{s.short_description}</Text>}
                     <Text style={styles.serviceDescription}>Starting from <Text style={styles.servicePrice}>₦{Number(s.starting_price || 0).toLocaleString()}</Text></Text>
                   </TouchableOpacity>

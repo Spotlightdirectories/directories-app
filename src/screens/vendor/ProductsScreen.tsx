@@ -11,6 +11,7 @@
 
 import { cachedQuery } from "../../lib/cachedQuery";
 import { useEffect, useState } from "react";
+import LocationPicker from "../../components/LocationPicker";
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, Image, Modal, FlatList, Alert } from "react-native";
 import { KeyboardAvoidingView as KAV } from "react-native";
 import KeyboardAwareScroll from "../../components/KeyboardAwareScroll";
@@ -38,6 +39,7 @@ type VendorProduct = {
   category_id: string | null; subcategory_id: string | null;
   sub_subcategory_id: string | null; brand: string | null; variant: string | null;
   attributes: AttributeValues | null; moderation_status: string | null; hidden_by_plan?: boolean | null;
+  available_location_ids?: number[] | null;
 };
 
 type PendingProduct = {
@@ -45,6 +47,7 @@ type PendingProduct = {
   secondary_image_url: string | null; tertiary_image_url: string | null; gallery_image_urls: string[];
   category_id: string; subcategory_id: string; sub_subcategory_id: string | null;
   brand: string; variant: string; attributes: AttributeValues;
+  available_location_ids: number[] | null;
 };
 
 const PRODUCT_LIMITS: Record<string, number> = {
@@ -86,6 +89,7 @@ export default function ProductsScreen() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [locationIds, setLocationIds] = useState<number[] | null>(null);
 
   const [categories, setCategories] = useState<Option[]>([]);
   const [subcategories, setSubcategories] = useState<Option[]>([]);
@@ -190,6 +194,7 @@ export default function ProductsScreen() {
     setGalleryUrls(Array(GALLERY_SLOTS).fill(""));
     setGalleryPreviews(Array(GALLERY_SLOTS).fill(""));
     setAttributeValues({});
+    setLocationIds(null);
     setEditingId(null);
   }
 
@@ -262,7 +267,13 @@ export default function ProductsScreen() {
     const name = freeName ? ownName.trim() : composeProductName(brand, variant, subSubName || subcategoryName);
     if (freeName && !name) { Alert.alert("Missing product name", "Please type the product name."); return; }
 
+    if (locationIds !== null && locationIds.length === 0) {
+      Alert.alert("Choose a location", "Choose at least one location, or choose All my locations.");
+      return;
+    }
+
     setPendingProducts((prev) => [...prev, {
+      available_location_ids: locationIds,
       product_name: name, short_description: description.trim(), price: Number(price),
       primary_image_url: imageUrl, secondary_image_url: secondaryUrl || null, tertiary_image_url: tertiaryUrl || null,
       gallery_image_urls: galleryUrls.filter(Boolean),
@@ -280,6 +291,7 @@ export default function ProductsScreen() {
   function handleEditSaved(product: VendorProduct) {
     setEditingId(product.id);
     setFormOpen(true);
+    setLocationIds(product.available_location_ids ?? null);
     setCategoryId(product.category_id || "");
     setOwnName(product.product_name || "");
     setBrand(product.brand || "");
@@ -342,7 +354,14 @@ export default function ProductsScreen() {
         if (freeName && !name) { Alert.alert("Missing product name", "Please type the product name."); setSaving(false); return; }
         const galleryToSave = galleryUrls.filter(Boolean);
 
+        if (locationIds !== null && locationIds.length === 0) {
+          Alert.alert("Choose a location", "Choose at least one location, or choose All my locations.");
+          setSaving(false);
+          return;
+        }
+
         const { error } = await supabase.from("vendor_products").update({
+          available_location_ids: locationIds,
           product_name: name, category_id: categoryId, subcategory_id: subcategoryId,
           sub_subcategory_id: subSubcategoryId || null, brand: brand.trim(), variant: variant.trim(),
           short_description: description.trim(), price: Number(price),
@@ -356,7 +375,7 @@ export default function ProductsScreen() {
           sub_subcategory_id: subSubcategoryId || null, brand: brand.trim(), variant: variant.trim(),
           short_description: description.trim(), price: Number(price),
           primary_image_url: imageUrl, secondary_image_url: secondaryUrl || null, tertiary_image_url: tertiaryUrl || null,
-          gallery_image_urls: galleryToSave, attributes: attributeValues,
+          gallery_image_urls: galleryToSave, attributes: attributeValues, available_location_ids: locationIds,
         } : p));
         resetForm();
         Alert.alert("Updated", "Product updated successfully.");
@@ -539,6 +558,8 @@ export default function ProductsScreen() {
               <View key={i}>{renderImageSlot(`Additional Image ${i + 4} (optional)`, galleryPreviews[i], galleryUploading[i], i)}</View>
             ))}
             <Text style={styles.hint}>JPG/PNG • Max 2MB • Min 800×800px • Up to 8 photos total</Text>
+
+            {vendor && <LocationPicker vendorId={vendor.id} vendorName={vendor.name || "My business"} value={locationIds} onChange={setLocationIds} />}
 
             <TouchableOpacity style={styles.addToPendingBtn} onPress={handleAddToPending} disabled={!!editingId}>
               <Text style={styles.addToPendingText}>{editingId ? "Editing..." : "Add"}</Text>

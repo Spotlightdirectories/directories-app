@@ -23,6 +23,7 @@
 
 import { cachedQuery } from "../../lib/cachedQuery";
 import { useEffect, useState } from "react";
+import LocationPicker from "../../components/LocationPicker";
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, Image, Modal, FlatList, Alert } from "react-native";
 import { KeyboardAvoidingView as KAV } from "react-native";
 import KeyboardAwareScroll from "../../components/KeyboardAwareScroll";
@@ -48,6 +49,7 @@ type VendorService = {
   representative_image_url: string | null; secondary_image_url: string | null; gallery_image_urls: string[] | null;
   category_id: string | null; subcategory_id: string | null; sub_subcategory_id: string | null;
   attributes: AttributeValues | null; moderation_status: string | null; hidden_by_plan?: boolean | null;
+  available_location_ids?: number[] | null;
 };
 
 type PendingService = {
@@ -55,6 +57,7 @@ type PendingService = {
   short_description: string; starting_price: number | null; pricing_mode: string;
   representative_image_url: string; secondary_image_url: string; gallery_image_urls: string[];
   attributes: AttributeValues;
+  available_location_ids: number[] | null;
 };
 
 const SERVICE_LIMITS: Record<string, number> = { free: 2, standard: 25, enterprise: 50, elite: 100, custom: Infinity };
@@ -95,6 +98,7 @@ export default function ServicesScreen() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [locationIds, setLocationIds] = useState<number[] | null>(null);
 
   const [categories, setCategories] = useState<Option[]>([]);
   const [subcategories, setSubcategories] = useState<Option[]>([]);
@@ -191,6 +195,7 @@ export default function ServicesScreen() {
     setGalleryUrls(Array(GALLERY_SLOTS).fill(""));
     setGalleryPreviews(Array(GALLERY_SLOTS).fill(""));
     setAttributeValues({});
+    setLocationIds(null);
     setEditingId(null);
   }
 
@@ -271,8 +276,14 @@ export default function ServicesScreen() {
       return;
     }
 
+    if (locationIds !== null && locationIds.length === 0) {
+      Alert.alert("Choose a location", "Choose at least one location, or choose All my locations.");
+      return;
+    }
+
     const name = currentServiceName();
     setPendingServices((prev) => [...prev, {
+      available_location_ids: locationIds,
       service_name: name, category_id: categoryId, subcategory_id: subcategoryId, sub_subcategory_id: subSubcategoryId || null,
       short_description: description.trim(), starting_price: Number(price) || null, pricing_mode: Number(price) ? "starting_from" : "quote",
       representative_image_url: primaryUrl, secondary_image_url: secondaryUrl, gallery_image_urls: galleryUrls.filter(Boolean),
@@ -288,6 +299,7 @@ export default function ServicesScreen() {
   function handleEditSaved(service: VendorService) {
     setEditingId(service.id);
     setFormOpen(true);
+    setLocationIds(service.available_location_ids ?? null);
     setCategoryId(service.category_id || "");
     setDescription(service.short_description || "");
     setPrice(service.starting_price != null ? String(service.starting_price) : "");
@@ -352,7 +364,14 @@ export default function ServicesScreen() {
         const name = currentServiceName();
         const galleryToSave = galleryUrls.filter(Boolean);
 
+        if (locationIds !== null && locationIds.length === 0) {
+          Alert.alert("Choose a location", "Choose at least one location, or choose All my locations.");
+          setSaving(false);
+          return;
+        }
+
         const { error } = await supabase.from("vendor_services").update({
+          available_location_ids: locationIds,
           service_name: name, slug: slugify(name), category_id: categoryId, subcategory_id: subcategoryId,
           sub_subcategory_id: subSubcategoryId || null, short_description: description.trim(), starting_price: Number(price) || null, pricing_mode: Number(price) ? "starting_from" : "quote",
           representative_image_url: primaryUrl, secondary_image_url: secondaryUrl, gallery_image_urls: galleryToSave, attributes: attributeValues,
@@ -363,6 +382,7 @@ export default function ServicesScreen() {
           ...s, service_name: name, category_id: categoryId, subcategory_id: subcategoryId, sub_subcategory_id: subSubcategoryId || null,
           short_description: description.trim(), starting_price: Number(price) || null, pricing_mode: Number(price) ? "starting_from" : "quote",
           representative_image_url: primaryUrl, secondary_image_url: secondaryUrl, gallery_image_urls: galleryToSave, attributes: attributeValues,
+          available_location_ids: locationIds,
         } : s));
         resetForm();
         Alert.alert("Updated", "Service updated successfully.");
@@ -526,6 +546,8 @@ export default function ServicesScreen() {
               <View key={i}>{renderImageSlot(`Additional Image ${i + 3} (optional)`, galleryPreviews[i], galleryUploading[i], i)}</View>
             ))}
             <Text style={styles.hint}>JPG/PNG • Max 2MB • Min 800×800px • Up to 4 photos total</Text>
+
+            {vendor && <LocationPicker vendorId={vendor.id} vendorName={vendor.name || "My business"} value={locationIds} onChange={setLocationIds} />}
 
             <TouchableOpacity style={styles.addToPendingBtn} onPress={handleAddToPending} disabled={!!editingId}>
               <Text style={styles.addToPendingText}>{editingId ? "Editing..." : "Add"}</Text>

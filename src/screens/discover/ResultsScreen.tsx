@@ -46,6 +46,7 @@ type ResultItem = {
   vendorName: string;
   vendorSlug: string;
   itemSlug?: string;
+  branchId?: number;   // set on branch cards so the business page opens in that branch view
   price: number | null;
   kind: "product" | "service" | "vendor";
   vendorId?: string;   // used to record search impressions for the vendor
@@ -125,14 +126,22 @@ export default function ResultsScreen() {
       .in("id", vendorIds)
       .eq("account_status", "active");
 
-    const vendorMap = new Map((branchVendors || []).map((v: any) => [v.id, v]));
+    // Hidden businesses (nothing listed yet) must not show up through their branches either.
+    const { data: hiddenSlugs } = await supabase.rpc("get_unlisted_vendor_slugs");
+    const hiddenSet = new Set<string>((hiddenSlugs || []) as string[]);
+    // A branch with nothing available at it is hidden from search too.
+    const { data: hiddenBranchIds } = await supabase.rpc("get_unlisted_branch_ids");
+    const hiddenBranchSet = new Set<number>(((hiddenBranchIds || []) as (number | string)[]).map(Number));
+    const vendorMap = new Map((branchVendors || []).filter((v: any) => !hiddenSet.has(v.slug)).map((v: any) => [v.id, v]));
 
     let items: any[] = branchData
+      .filter((b: any) => !hiddenBranchSet.has(Number(b.id)))
       .map((b: any) => {
         const v = vendorMap.get(b.vendor_id);
         if (!v) return null;
         return {
           key: `branch-${b.id}`,
+          branchId: Number(b.id),
           name: b.branch_name || v.name,
           vendorName: v.name,
           vendorSlug: v.slug,
@@ -345,7 +354,7 @@ export default function ResultsScreen() {
       } else if (item.kind === "service" && item.itemSlug) {
         navigation.navigate("ServiceDetail", { vendorSlug: item.vendorSlug, serviceSlug: item.itemSlug });
       } else {
-        navigation.navigate("VendorProfile", { slug: item.vendorSlug });
+        navigation.navigate("VendorProfile", { slug: item.vendorSlug, ...(item.branchId != null ? { branchId: item.branchId } : {}) });
       }
     }
     const thumb = item.image || DEFAULT_LOGO;
@@ -397,7 +406,7 @@ export default function ResultsScreen() {
           <TouchableOpacity style={styles.reviewBtn} onPress={() => navigation.navigate("VendorProfile", { slug: item.vendorSlug, openReview: true })}>
             <Text style={styles.reviewBtnText}>Leave Review</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.profileBtn} onPress={() => navigation.navigate("VendorProfile", { slug: item.vendorSlug })}>
+          <TouchableOpacity style={styles.profileBtn} onPress={() => navigation.navigate("VendorProfile", { slug: item.vendorSlug, ...(item.branchId != null ? { branchId: item.branchId } : {}) })}>
             <Text style={styles.profileBtnText}>View Profile</Text>
           </TouchableOpacity>
         </View>

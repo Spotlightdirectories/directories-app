@@ -36,11 +36,13 @@ import { colors } from "../../theme/colors";
 
 import { insertAnalytics } from "../../lib/analytics";
 import ThumbImage from "../../components/ThumbImage";
+import AvailableAt from "../../components/AvailableAt";
 type Route = RouteProp<RootStackParamList, "ServiceDetail">;
 type Nav = NativeStackNavigationProp<RootStackParamList, "ServiceDetail">;
 
 type ServiceData = {
   id: string; slug: string; vendor_id: string; service_name: string; starting_price: number | null; pricing_mode?: string | null;
+  available_location_ids?: number[] | null;
   short_description: string | null; attributes: Record<string, string> | null; category_id: string | null;
   representative_image_url: string | null; secondary_image_url: string | null; gallery_image_urls: string[] | null;
   vendors: {
@@ -274,6 +276,7 @@ export default function ServiceDetailScreen() {
 
       <View style={[styles.info, !hasImage && styles.infoCentered]}>
         <Text style={[styles.name, !hasImage && styles.textCenter]}>{service.service_name}</Text>
+        <AvailableAt vendorId={service.vendor_id} ids={service.available_location_ids} />
 
         {service.pricing_mode === "quote" && (
           <Text style={[styles.priceLabel, !hasImage && styles.textCenter]}>

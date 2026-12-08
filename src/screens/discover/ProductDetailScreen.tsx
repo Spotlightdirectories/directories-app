@@ -32,11 +32,13 @@ import { colors } from "../../theme/colors";
 
 import { insertAnalytics } from "../../lib/analytics";
 import ThumbImage from "../../components/ThumbImage";
+import AvailableAt from "../../components/AvailableAt";
 type Route = RouteProp<RootStackParamList, "ProductDetail">;
 type Nav = NativeStackNavigationProp<RootStackParamList, "ProductDetail">;
 
 type Product = {
   id: string; slug: string; vendor_id: string; product_name: string; display_subcategory?: string | null; price: number;
+  available_location_ids?: number[] | null;
   short_description: string | null; key_details: string | null;
   attributes: Record<string, string> | null; category_id: string | null;
   primary_image_url: string | null; secondary_image_url: string | null;
@@ -212,6 +214,7 @@ export default function ProductDetailScreen() {
 
       <View style={styles.info}>
         <Text style={styles.name}>{product.product_name}</Text>
+        <AvailableAt vendorId={product.vendor_id} ids={product.available_location_ids} />
         <Text style={styles.price}>₦ {Number(product.price || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
 
         <View style={styles.vendorMeta}>
