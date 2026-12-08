@@ -17,6 +17,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Image, Linking, Modal, TextInput, Alert, KeyboardAvoidingView } from "react-native";
 import { KeyboardAvoidingView as KAV } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import KeyboardAwareScroll from "../../components/KeyboardAwareScroll";
 import * as ImagePicker from "expo-image-picker";
 import { File } from "expo-file-system";
@@ -472,7 +473,7 @@ export default function VendorProfileScreen() {
   }
 
   // "Catalog" button: scrolls down to Products & Services (as on the website).
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const contentY = useRef(0);
   const catalogY = useRef<number | null>(null);
   const goToCatalog = () => {

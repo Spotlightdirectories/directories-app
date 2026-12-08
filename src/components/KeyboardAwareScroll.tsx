@@ -10,17 +10,17 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { ScrollView, Keyboard, TextInput, Platform, View } from "react-native";
-import type { ScrollViewProps, NativeSyntheticEvent, NativeScrollEvent } from "react-native";
+import type { ScrollViewProps, ScrollViewInstance, NativeSyntheticEvent, NativeScrollEvent } from "react-native";
 
-const KeyboardAwareScroll = forwardRef<ScrollView, ScrollViewProps>(function KeyboardAwareScroll(
+const KeyboardAwareScroll = forwardRef<ScrollViewInstance, ScrollViewProps>(function KeyboardAwareScroll(
   { children, onScroll, keyboardShouldPersistTaps, ...rest },
   ref
 ) {
-  const inner = useRef<ScrollView>(null);
+  const inner = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  useImperativeHandle(ref, () => inner.current as ScrollView);
+  useImperativeHandle(ref, () => inner.current as ScrollViewInstance);
 
   useEffect(() => {
     if (Platform.OS !== "android") return;

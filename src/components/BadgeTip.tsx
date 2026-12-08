@@ -11,6 +11,7 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Modal, Pressable, Text, View, Dimensions } from "react-native";
+import type { ViewInstance } from "react-native";
 
 export const BADGE_TIPS = {
   blue: {
@@ -30,7 +31,7 @@ export const BADGE_TIPS = {
 const BOX_W = 230;
 
 export default function BadgeTip({ kind, children }: { kind: keyof typeof BADGE_TIPS; children: ReactNode }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   const [pos, setPos] = useState<{ x: number; y: number; h: number } | null>(null);
   const tip = BADGE_TIPS[kind];
 
