@@ -14,7 +14,7 @@
 import { supabase } from "./supabase";
 
 export type UploadCategory =
-  | "product" | "service" | "gallery" | "cover" | "logo" | "portfolio"
+  | "product" | "service" | "gallery" | "cover" | "logo" | "portfolio" | "video_thumbnail"
   | "verification" | "receipt" | "sponsorship_receipt";
 
 export async function uploadVendorFile(

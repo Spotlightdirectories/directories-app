@@ -72,12 +72,14 @@ function plainToHtml(text: string): string {
 // Isolated into its own component because useVideoPlayer is a hook --
 // it can't be called conditionally inside VendorProfileScreen itself,
 // so this only mounts once a real video URL exists.
-function VendorVideoPlayer({ uri, onFirstPlay }: { uri: string; onFirstPlay?: () => void }) {
+function VendorVideoPlayer({ uri, posterUrl, onFirstPlay }: { uri: string; posterUrl?: string | null; onFirstPlay?: () => void }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = false;
   });
   const videoRef = useRef<VideoView>(null);
   const [playing, setPlaying] = useState(false);
+  // The cover picture shows before play and again after the video ends.
+  const [showPoster, setShowPoster] = useState(true);
   const [showControls, setShowControls] = useState(true);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Counts one "video play" per visit (not every pause/resume).
@@ -98,11 +100,18 @@ function VendorVideoPlayer({ uri, onFirstPlay }: { uri: string; onFirstPlay?: ()
   useEffect(() => {
     const sub = player.addListener("playingChange", ({ isPlaying }) => {
       setPlaying(isPlaying);
+      if (isPlaying) setShowPoster(false);
       if (isPlaying && !played.current) { played.current = true; onFirstPlayRef.current?.(); }
       if (isPlaying) flashControls();
       else { clearTimer(); setShowControls(true); }
     });
-    return () => { sub.remove(); clearTimer(); };
+    // When the video ends: wind back to the start and bring the cover picture back.
+    const endSub = player.addListener("playToEnd", () => {
+      setShowPoster(true);
+      setShowControls(true);
+      try { player.currentTime = 0; } catch { /* ignore */ }
+    });
+    return () => { sub.remove(); endSub.remove(); clearTimer(); };
   }, [player, flashControls]);
 
   const togglePlay = () => {
@@ -126,6 +135,11 @@ function VendorVideoPlayer({ uri, onFirstPlay }: { uri: string; onFirstPlay?: ()
         nativeControls={false}
         contentFit="contain"
       />
+      {showPoster && !!posterUrl && (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Image source={{ uri: posterUrl }} style={StyleSheet.absoluteFill} resizeMode="contain" />
+        </View>
+      )}
       <TouchableOpacity activeOpacity={1} style={StyleSheet.absoluteFill} onPress={onTapVideo}>
         {showControls && (
           <View style={styles.videoOverlay} pointerEvents="box-none">
@@ -265,6 +279,8 @@ export default function VendorProfileScreen() {
     setReloadKey((k) => k + 1);
   }, []));
   const [videoRecordId, setVideoRecordId] = useState<string | null>(null);
+  const [videoThumbUrl, setVideoThumbUrl] = useState<string | null>(null);
+  const [thumbBusy, setThumbBusy] = useState(false);
   const [coverBusy, setCoverBusy] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
   const [videoBusy, setVideoBusy] = useState(false);
@@ -410,12 +426,13 @@ export default function VendorProfileScreen() {
       if (VIDEO_ALLOWED[v.plan_tier]) {
         const { data: media } = await supabase
           .from("vendor_media")
-          .select("id, file_url")
+          .select("id, file_url, thumbnail_url")
           .eq("vendor_id", v.id)
           .eq("media_type", "video")
           .limit(1);
         setVideoUrl(media?.[0]?.file_url || null);
         setVideoRecordId(media?.[0]?.id || null);
+        setVideoThumbUrl(media?.[0]?.thumbnail_url || null);
       }
       })(),
       (async () => {
@@ -830,10 +847,12 @@ export default function VendorProfileScreen() {
       // New video is saved -- now remove the old one.
       if (videoUrl && videoRecordId) {
         await removeFromBucket(videoUrl, "vendor-videos");
+        if (videoThumbUrl) await removeFromBucket(videoThumbUrl, "vendor-branding");
         await supabase.from("vendor_media").delete().eq("id", videoRecordId);
       }
       setVideoUrl(urlData.publicUrl);
       setVideoRecordId(inserted?.id || null);
+      setVideoThumbUrl(null);
     } catch (e: any) {
       Alert.alert("Video upload failed", e?.message || "Please try again on a stronger connection.");
     } finally {
@@ -843,16 +862,58 @@ export default function VendorProfileScreen() {
     }
   };
 
+  // Video thumbnail: the vendor's own cover picture. Without one, the first frame shows.
+  const changeThumbnail = async () => {
+    if (!vendor || !videoRecordId || thumbBusy) return;
+    const asset = await pickPhoto(false);
+    if (!asset) return;
+    setThumbBusy(true);
+    try {
+      const up = await uploadVendorFile(asset.base64 as string, asset.fileName || `thumb-${Date.now()}.jpg`, "video_thumbnail");
+      if (!up.publicUrl) throw new Error("Upload failed. Please try again.");
+      const { error } = await supabase.from("vendor_media").update({ thumbnail_url: up.publicUrl }).eq("id", videoRecordId);
+      if (error) {
+        await removeFromBucket(up.publicUrl, "vendor-branding");
+        throw new Error(`Could not save the thumbnail: ${error.message}`);
+      }
+      if (videoThumbUrl) await removeFromBucket(videoThumbUrl, "vendor-branding");
+      setVideoThumbUrl(up.publicUrl);
+    } catch (e: any) {
+      Alert.alert("Thumbnail upload failed", e?.message || "Please try again.");
+    } finally {
+      setThumbBusy(false);
+    }
+  };
+  const removeThumbnail = () => {
+    if (!videoRecordId || !videoThumbUrl || thumbBusy) return;
+    Alert.alert("Remove thumbnail?", "The first frame of your video will be shown instead.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: async () => {
+        setThumbBusy(true);
+        try {
+          const { error } = await supabase.from("vendor_media").update({ thumbnail_url: null }).eq("id", videoRecordId);
+          if (error) { Alert.alert("Error", `Could not remove thumbnail: ${error.message}`); return; }
+          await removeFromBucket(videoThumbUrl, "vendor-branding");
+          setVideoThumbUrl(null);
+        } finally {
+          setThumbBusy(false);
+        }
+      } },
+    ]);
+  };
+
   const deleteVideo = () => {
     if (!vendor || !videoUrl || !videoRecordId) return;
     Alert.alert("Delete this video?", "This can't be undone.", [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: async () => {
         await removeFromBucket(videoUrl, "vendor-videos");
+        if (videoThumbUrl) await removeFromBucket(videoThumbUrl, "vendor-branding");
         const { error } = await supabase.from("vendor_media").delete().eq("id", videoRecordId);
         if (error) { Alert.alert("Error", `Could not remove video: ${error.message}`); return; }
         setVideoUrl(null);
         setVideoRecordId(null);
+        setVideoThumbUrl(null);
       } },
     ]);
   };
@@ -1079,7 +1140,7 @@ export default function VendorProfileScreen() {
         {videoUrl && !isOwner && (
           <View style={styles.sectionCard}>
             <Text style={styles.sectionTitle}>Business Video</Text>
-            <VendorVideoPlayer uri={videoUrl} onFirstPlay={() => logEvent("video_play")} />
+            <VendorVideoPlayer uri={videoUrl} posterUrl={videoThumbUrl} onFirstPlay={() => logEvent("video_play")} />
           </View>
         )}
 
@@ -1098,7 +1159,7 @@ export default function VendorProfileScreen() {
               <>
                 <Text style={styles.aboutText}>Choose any video from your phone, up to {ownerVideoLimits.maxDuration} seconds. We automatically resize it to 720p (up to {Math.round(ownerVideoLimits.maxSize / 1048576)}MB) for you.</Text>
                 <Text style={styles.aboutText}>Tip: for the best look on computers, hold your phone sideways when recording.</Text>
-                {!!videoUrl && <VendorVideoPlayer key={videoRecordId || videoUrl} uri={videoUrl} />}
+                {!!videoUrl && <VendorVideoPlayer key={videoRecordId || videoUrl} uri={videoUrl} posterUrl={videoThumbUrl} />}
                 {videoBusy ? (
                   <View style={styles.videoBusy}>
                     <ActivityIndicator color={colors.primary} />
@@ -1116,6 +1177,26 @@ export default function VendorProfileScreen() {
                       </TouchableOpacity>
                     )}
                   </View>
+                )}
+                {!!videoUrl && !videoBusy && (
+                  <>
+                    <Text style={[styles.aboutText, { marginTop: 12 }]}>Thumbnail: a catchy picture shown before your video plays (JPG or PNG). If you skip it, the first frame of your video is used.</Text>
+                    {thumbBusy ? (
+                      <View style={styles.videoBusy}><ActivityIndicator color={colors.primary} /></View>
+                    ) : (
+                      <View style={styles.ownerBtnRow}>
+                        <TouchableOpacity style={styles.ownerBtn} onPress={changeThumbnail}>
+                          <FontAwesome6 name="image" size={12} color={colors.black} />
+                          <Text style={styles.ownerBtnText}>{videoThumbUrl ? "Replace thumbnail" : "Add thumbnail"}</Text>
+                        </TouchableOpacity>
+                        {!!videoThumbUrl && (
+                          <TouchableOpacity style={[styles.ownerBtn, styles.ownerBtnDanger]} onPress={removeThumbnail}>
+                            <Text style={[styles.ownerBtnText, { color: colors.error }]}>Remove</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
+                  </>
                 )}
               </>
             )}
