@@ -192,13 +192,16 @@ export default function PortfolioScreen() {
       if (error) throw error;
 
       const link = `https://spotlightdirectories.com/recommend/${data.token}`;
+      const { data: { session: mailSession } } = await supabase.auth.getSession();
       const emailResponse = await fetch("https://gyvzmktavyrevfxnwsay.supabase.co/functions/v1/send-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${mailSession?.access_token ?? ""}`,
+        },
         body: JSON.stringify({
-          to: email,
-          subject: `${vendor!.name} would like your recommendation`,
-          html: `<p>${vendor!.name} has asked you to leave a recommendation for the work "${item.title}". Click here to write it: <a href="${link}">${link}</a></p>`,
+          template: "recommendationRequest",
+          args: { token: data.token },
         }),
       });
 
