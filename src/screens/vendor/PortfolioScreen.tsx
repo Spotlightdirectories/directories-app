@@ -92,6 +92,27 @@ export default function PortfolioScreen() {
   useEffect(() => { load(); }, []);
   const { refreshControl } = usePullRefresh(load);
 
+  // Keeps only digits and adds the dashes as the vendor types: 2026-12-09
+  function formatDateInput(text: string): string {
+    const d = text.replace(/\D/g, "").slice(0, 8);
+    if (d.length <= 4) return d;
+    if (d.length <= 6) return `${d.slice(0, 4)}-${d.slice(4)}`;
+    return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
+  }
+
+  // Returns an error message, or null when the date is empty or a real past/present date.
+  function dateProblem(value: string): string | null {
+    const v = value.trim();
+    if (!v) return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    if (!m) return "Please enter the date as YYYY-MM-DD, for example 2026-12-09.";
+    const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+    const dt = new Date(y, mo - 1, da);
+    if (y < 1950 || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== da) return "That is not a real date. Please check the year, month and day.";
+    if (dt.getTime() > Date.now()) return "The completion date cannot be in the future.";
+    return null;
+  }
+
   function resetForm() {
     setTitle(""); setDescription(""); setClientName(""); setCompletedOn("");
     setEditingId(null);
@@ -100,6 +121,8 @@ export default function PortfolioScreen() {
   function handleAddToPending() {
     if (!title.trim()) { Alert.alert("Missing info", "A project title is required."); return; }
     if (totalCount >= PORTFOLIO_LIMIT) { Alert.alert("Limit reached", `You can add up to ${PORTFOLIO_LIMIT} portfolio items.`); return; }
+    const addDateError = dateProblem(completedOn);
+    if (addDateError) { Alert.alert("Check the date", addDateError); return; }
 
     setPendingItems((prev) => [...prev, {
       title: title.trim(), description: description.trim(), client_name: clientName.trim(), completed_on: completedOn.trim(),
@@ -138,6 +161,10 @@ export default function PortfolioScreen() {
     if (!editingId && !pendingItems.length) {
       Alert.alert("Nothing to save", "Add at least one portfolio item first.");
       return;
+    }
+    if (editingId) {
+      const saveDateError = dateProblem(completedOn);
+      if (saveDateError) { Alert.alert("Check the date", saveDateError); return; }
     }
     setSaving(true);
     try {
@@ -253,7 +280,7 @@ export default function PortfolioScreen() {
             <TextInput style={styles.input} value={clientName} onChangeText={setClientName} placeholder="e.g. Acme Ltd" placeholderTextColor={colors.textSecondary} />
 
             <Text style={styles.fieldLabel}>Completed on (optional)</Text>
-            <TextInput style={styles.input} value={completedOn} onChangeText={setCompletedOn} placeholder="YYYY-MM-DD" placeholderTextColor={colors.textSecondary} />
+            <TextInput style={styles.input} value={completedOn} onChangeText={(t) => setCompletedOn(formatDateInput(t))} placeholder="YYYY-MM-DD" placeholderTextColor={colors.textSecondary} keyboardType="number-pad" maxLength={10} />
 
             <TouchableOpacity style={styles.addToPendingBtn} onPress={handleAddToPending} disabled={!!editingId}>
               <Text style={styles.addToPendingText}>{editingId ? "Editing..." : "Add"}</Text>
