@@ -77,6 +77,7 @@ export default function ProductDetailScreen() {
   const [similarProducts, setSimilarProducts] = useState<RelatedProduct[]>([]);
   const [attributeLabels, setAttributeLabels] = useState<{ key: string; label: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [itemSponsored, setItemSponsored] = useState(false);
 
   async function load(quiet = false) {
     if (!quiet) setLoading(true);
@@ -91,6 +92,11 @@ export default function ProductDetailScreen() {
     if (error || !data) { setLoading(false); return; }
 
     setProduct(data);
+    // Sponsored if this product itself, or the whole business, has an active sponsorship.
+    try {
+      const { data: strength } = await supabase.rpc("get_product_sponsorship_strength", { p_product_id: data.id, p_vendor_id: data.vendor_id });
+      setItemSponsored(Number(strength) > 0);
+    } catch { /* label is optional */ }
     setActiveImage(data.primary_image_url || "https://spotlightdirectories.com/images/spotlightlogo-512.png");
     setLoading(false);
 
@@ -227,7 +233,7 @@ export default function ProductDetailScreen() {
             <FontAwesome6 name="star" size={12} color={colors.primary} solid />
             <Text style={styles.ratingText}>{Number(vendor?.average_rating || 0).toFixed(1)} ({vendor?.reviews_count || 0})</Text>
           </View>
-          {vendor?.is_sponsored && <Text style={styles.sponsored}>Sponsored</Text>}
+          {(vendor?.is_sponsored || itemSponsored) && <Text style={styles.sponsored}>Sponsored</Text>}
         </View>
 
         {specEntries.length > 0 && (

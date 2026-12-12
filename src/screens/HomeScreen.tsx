@@ -32,6 +32,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/RootNavigator";
 import { supabase } from "../lib/supabase";
 import AccountMenu from "../components/AccountMenu";
+import SponsoredVendorsRow from "../components/SponsoredVendorsRow";
 import { nigeriaData } from "../lib/nigeria-data";
 import { colors } from "../theme/colors";
 
@@ -361,6 +362,8 @@ export default function HomeScreen() {
         <FontAwesome6 name="sliders" size={13} color={colors.primary} />
         <Text style={styles.filterToggleText}>More Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</Text>
       </TouchableOpacity>
+
+      <SponsoredVendorsRow />
 
       {/* MORE FILTERS MODAL — shared by both paths */}
       <Modal visible={filtersOpen} animationType="slide" transparent onRequestClose={() => setFiltersOpen(false)}>

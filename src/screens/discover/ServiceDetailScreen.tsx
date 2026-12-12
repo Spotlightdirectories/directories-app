@@ -81,6 +81,7 @@ export default function ServiceDetailScreen() {
   const [similarServices, setSimilarServices] = useState<RelatedService[]>([]);
   const [attributeLabels, setAttributeLabels] = useState<{ key: string; label: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [itemSponsored, setItemSponsored] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
 
   const [visitModalOpen, setVisitModalOpen] = useState(false);
@@ -108,6 +109,11 @@ export default function ServiceDetailScreen() {
     if (error || !data) { setLoading(false); return; }
 
     setService(data);
+    // Sponsored if this service itself, or the whole business, has an active sponsorship.
+    try {
+      const { data: strength } = await supabase.rpc("get_service_sponsorship_strength", { p_service_id: data.id, p_vendor_id: data.vendor_id });
+      setItemSponsored(Number(strength) > 0);
+    } catch { /* label is optional */ }
     const mainImg = data.representative_image_url || data.secondary_image_url || (data.gallery_image_urls || [])[0] || "";
     setActiveImage(mainImg);
     setLoading(false);
@@ -299,7 +305,7 @@ export default function ServiceDetailScreen() {
             <FontAwesome6 name="star" size={12} color={colors.primary} solid />
             <Text style={styles.ratingText}>{Number(vendor?.average_rating || 0).toFixed(1)} ({vendor?.reviews_count || 0})</Text>
           </View>
-          {vendor?.is_sponsored && <Text style={styles.sponsored}>Sponsored</Text>}
+          {(vendor?.is_sponsored || itemSponsored) && <Text style={styles.sponsored}>Sponsored</Text>}
         </View>
 
         {specEntries.length > 0 && (

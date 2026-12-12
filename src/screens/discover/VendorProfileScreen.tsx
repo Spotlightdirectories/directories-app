@@ -623,7 +623,7 @@ export default function VendorProfileScreen() {
     }
   };
 
-  const pickPhoto = async (square: boolean) => {
+  const pickPhoto = async (square: boolean, cover = false) => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
       Alert.alert("Permission needed", "Please allow photo access in your phone's Settings.");
@@ -631,7 +631,8 @@ export default function VendorProfileScreen() {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8, base64: true,
-      allowsEditing: square, aspect: square ? [1, 1] : undefined,
+      // Cover pictures open the phone's crop screen in the cover shape (920 x 300).
+      allowsEditing: square || cover, aspect: square ? [1, 1] : cover ? [920, 300] : undefined,
     });
     if (result.canceled || !result.assets[0]?.base64) return null;
     return result.assets[0];
@@ -639,7 +640,7 @@ export default function VendorProfileScreen() {
 
   const changeCover = async () => {
     if (!vendor || coverBusy) return;
-    const asset = await pickPhoto(false);
+    const asset = await pickPhoto(false, true);
     if (!asset) return;
     setCoverBusy(true);
     try {
