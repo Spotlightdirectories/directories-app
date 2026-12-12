@@ -558,6 +558,7 @@ export default function ProductsScreen() {
               <View key={i}>{renderImageSlot(`Additional Image ${i + 4} (optional)`, galleryPreviews[i], galleryUploading[i], i)}</View>
             ))}
             <Text style={styles.hint}>JPG/PNG • Max 2MB • Min 800×800px • Up to 8 photos total</Text>
+            <Text style={styles.hint}>Add a clear, good-quality photo for every product and service. Listings without a proper image can't be sponsored or shown on the Spotlight homepage.</Text>
 
             {vendor && <LocationPicker vendorId={vendor.id} vendorName={vendor.name || "My business"} value={locationIds} onChange={setLocationIds} />}
 
