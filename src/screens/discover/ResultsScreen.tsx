@@ -431,6 +431,46 @@ export default function ResultsScreen() {
     );
   }
 
+  // Product cards: tall picture on top, two to a row (same look as the website).
+  function renderProductCard(item: ResultItem) {
+    return (
+      <TouchableOpacity
+        key={item.key}
+        style={styles.productCard}
+        onPress={() => item.itemSlug && navigation.navigate("ProductDetail", { vendorSlug: item.vendorSlug, productSlug: item.itemSlug })}
+      >
+        <ThumbImage uri={item.image || DEFAULT_LOGO} style={styles.productCardImage} resizeMode="cover" />
+        <View style={styles.productCardBody}>
+          {item.subLabel ? <Text style={styles.productCardSub} numberOfLines={1}>{item.subLabel}</Text> : null}
+          <Text style={styles.productCardName} numberOfLines={2}>{item.name}</Text>
+          {item.price != null && <Text style={[styles.itemPrice, { marginTop: 4 }]}>₦{Number(item.price).toLocaleString()}</Text>}
+          <View style={styles.productCardVendorRow}>
+            <Text style={[styles.productCardVendor, { flexShrink: 1 }]} numberOfLines={1}>By {item.vendorName}</Text>
+            <FounderBadge show={founderSlugs.has(item.vendorSlug)} size={14} />
+            <VerifiedBadge status={item.verification} size={16} />
+          </View>
+          {distanceEnabled && item.distanceKm != null && (
+            <View style={styles.distanceRow}>
+              <FontAwesome6 name="location-dot" size={10} color={colors.primary} />
+              <Text style={styles.itemDistance}>{formatDistance(item.distanceKm)}</Text>
+            </View>
+          )}
+          <View style={styles.ratingRow}>
+            <FontAwesome6 name="star" size={11} color={colors.primary} solid />
+            <Text style={styles.ratingText}>{Number(item.rating || 0).toFixed(1)}</Text>
+            <Text style={styles.ratingCount}>({item.reviews || 0})</Text>
+          </View>
+          {item.sponsored && <Text style={[styles.sponsoredTag, { marginTop: 6, marginBottom: 0 }]}>SPONSORED</Text>}
+        </View>
+      </TouchableOpacity>
+    );
+  }
+  function renderProductGrid(list: ResultItem[]) {
+    return <View style={styles.productGrid}>{list.map(renderProductCard)}</View>;
+  }
+  const sponsoredProducts = sponsoredItems.filter((i) => i.kind === "product");
+  const sponsoredOthers = sponsoredItems.filter((i) => i.kind !== "product");
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -565,8 +605,8 @@ export default function ResultsScreen() {
           contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
           renderItem={() => (
             <View>
-              {sponsoredItems.length > 0 && (<><Text style={styles.sectionHeading}>Sponsored</Text>{sponsoredItems.map(renderItem)}</>)}
-              {showProducts && products.length > 0 && (<><Text style={styles.sectionHeading}>Products</Text>{products.map(renderItem)}</>)}
+              {sponsoredItems.length > 0 && (<><Text style={styles.sectionHeading}>Sponsored</Text>{sponsoredProducts.length > 0 && renderProductGrid(sponsoredProducts)}{sponsoredOthers.map(renderItem)}</>)}
+              {showProducts && products.length > 0 && (<><Text style={styles.sectionHeading}>Products</Text>{renderProductGrid(products)}</>)}
               {showServices && services.length > 0 && (<><Text style={styles.sectionHeading}>Services</Text>{services.map(renderItem)}</>)}
               {showVendors && vendors.length > 0 && (<><Text style={styles.sectionHeading}>Vendors</Text>{vendors.map(renderItem)}</>)}
             </View>
@@ -606,6 +646,14 @@ const styles = StyleSheet.create({
 
   cardRow: { flexDirection: "row", gap: 12 },
   thumb: { width: 76, height: 76, borderRadius: 10, backgroundColor: "#0d0d0d" },
+  productGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
+  productCard: { width: "48.5%", backgroundColor: "#141414", borderWidth: 1, borderColor: colors.border, borderRadius: 10, marginBottom: 10, overflow: "hidden" },
+  productCardImage: { width: "100%", aspectRatio: 1, backgroundColor: "#0d0d0d" },
+  productCardBody: { padding: 10 },
+  productCardSub: { color: colors.textSecondary, fontSize: 11, marginBottom: 2 },
+  productCardName: { color: colors.white, fontSize: 14, fontWeight: "700" },
+  productCardVendorRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 },
+  productCardVendor: { color: colors.textSecondary, fontSize: 12 },
   thumbLogo: { width: 56, height: 56, borderRadius: 12, backgroundColor: "#0d0d0d" },
   actionRow: { flexDirection: "row", gap: 8, marginTop: 12 },
   reviewBtn: { flex: 1, borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingVertical: 8, alignItems: "center" },
