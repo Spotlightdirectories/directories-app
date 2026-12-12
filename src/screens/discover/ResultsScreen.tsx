@@ -202,6 +202,9 @@ export default function ResultsScreen() {
       image: p.primary_image_url || null,
       price: p.price, kind: "product" as const, lat: p.vendor_latitude ?? null, lng: p.vendor_longitude ?? null,
       sponsored: !!p.vendor_is_sponsored,
+      verification: p.vendor_verification_status || null,
+      rating: Number(p.vendor_average_rating) || 0,
+      reviews: Number(p.vendor_reviews_count) || 0,
     }));
     let serviceItems: ResultItem[] = (servicesRes.data || []).map((s: any) => ({
       key: `service-${s.id}`, name: s.service_name, vendorName: s.vendor_name, vendorSlug: s.vendor_slug,
@@ -209,6 +212,9 @@ export default function ResultsScreen() {
       image: s.representative_image_url || s.vendor_logo_url || null,
       price: s.starting_price, kind: "service" as const, lat: s.vendor_latitude ?? null, lng: s.vendor_longitude ?? null,
       sponsored: !!s.vendor_is_sponsored,
+      verification: s.vendor_verification_status || null,
+      rating: Number(s.vendor_average_rating) || 0,
+      reviews: Number(s.vendor_reviews_count) || 0,
     }));
     let vendorItems: ResultItem[] = [
       ...(vendorsRes.data || []).map((v: any) => ({
@@ -265,7 +271,7 @@ export default function ResultsScreen() {
     setServices(serviceItems);
     setVendors(vendorItems);
     try {
-      const slugs = [...new Set(vendorItems.map((i) => i.vendorSlug).filter(Boolean))];
+      const slugs = [...new Set([...productItems, ...serviceItems, ...vendorItems].map((i) => i.vendorSlug).filter(Boolean))];
       if (slugs.length > 0) {
         const { data: fr } = await supabase.from("vendors").select("slug").in("slug", slugs).eq("is_founder", true);
         setFounderSlugs(new Set((fr || []).map((r: any) => r.slug)));
@@ -385,7 +391,16 @@ export default function ResultsScreen() {
               <>
                 {item.subLabel ? <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 2 }}>{item.subLabel}</Text> : null}
                 <Text style={styles.itemName}>{item.branchName || item.name}</Text>
-                <Text style={styles.itemVendor}>By {item.vendorName}</Text>
+                <View style={[styles.vendorNameRow, { marginTop: 4 }]}>
+                  <Text style={[styles.itemVendor, { marginTop: 0, flexShrink: 1 }]}>By {item.vendorName}</Text>
+                  <FounderBadge show={founderSlugs.has(item.vendorSlug)} size={16} />
+                  <VerifiedBadge status={item.verification} size={18} />
+                </View>
+                <View style={styles.ratingRow}>
+                  <FontAwesome6 name="star" size={11} color={colors.primary} solid />
+                  <Text style={styles.ratingText}>{Number(item.rating || 0).toFixed(1)}</Text>
+                  <Text style={styles.ratingCount}>({item.reviews || 0})</Text>
+                </View>
               </>
             )}
             {item.price != null && (
@@ -402,6 +417,7 @@ export default function ResultsScreen() {
             )}
           </View>
         </View>
+        {item.kind === "vendor" && (
         <View style={styles.actionRow}>
           <TouchableOpacity style={styles.reviewBtn} onPress={() => navigation.navigate("VendorProfile", { slug: item.vendorSlug, openReview: true })}>
             <Text style={styles.reviewBtnText}>Leave Review</Text>
@@ -410,6 +426,7 @@ export default function ResultsScreen() {
             <Text style={styles.profileBtnText}>View Profile</Text>
           </TouchableOpacity>
         </View>
+        )}
       </TouchableOpacity>
     );
   }
