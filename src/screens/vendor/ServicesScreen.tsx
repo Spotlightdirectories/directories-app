@@ -34,7 +34,6 @@ import { supabase } from "../../lib/supabase";
 import { serviceCategoryHint } from "../../lib/categoryHints";
 import { usePullRefresh } from "../../lib/usePullRefresh";
 import { uploadVendorFile } from "../../lib/uploadVendorFile";
-import { openWebPageSignedIn } from "../../lib/webHandoff";
 import AiDescribeModal from "../../components/AiDescribeModal";
 import SpotlightMark from "../../components/SpotlightMark";
 import { colors } from "../../theme/colors";
@@ -263,8 +262,7 @@ export default function ServicesScreen() {
       return;
     }
     if (totalCount >= currentLimit) {
-      Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} services. Upgrade to add more.`,
-        [{ text: "Cancel", style: "cancel" }, { text: "Upgrade", onPress: () => openWebPageSignedIn("/getlisted?context=upgrade") }]);
+      Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} services. Upgrade on our website to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
       return;
     }
     if (!editingId && subSubcategoryId && usedSubSubcategoryIds.has(subSubcategoryId)) {
@@ -474,8 +472,7 @@ export default function ServicesScreen() {
           style={styles.addBtn}
           onPress={() => {
             if (!formOpen && totalCount >= currentLimit) {
-              Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} services.`,
-                [{ text: "Cancel", style: "cancel" }, { text: "Upgrade", onPress: () => openWebPageSignedIn("/getlisted?context=upgrade") }]);
+              Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} services. Upgrade on our website to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
               return;
             }
             setFormOpen((v) => !v);

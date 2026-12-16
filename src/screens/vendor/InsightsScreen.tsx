@@ -450,8 +450,8 @@ export default function InsightsScreen() {
       lines: [`Score: ${health.items[2].score}/20`, `Average rating: ${health.review.rating.toFixed(1)} / 5`, `Total reviews: ${health.review.count}`],
       action: null },
     { title: "Sponsor Business / Products / Services", done: sponsorships.length > 0, impact: sponsorships.length > 0 ? null : "High impact",
-      lines: [`Score: ${health.items[4].score}/20`, sponsorships.length > 0 ? `Currently sponsoring ${sponsorships.length} item${sponsorships.length > 1 ? "s" : ""}` : "Not currently sponsoring anything"],
-      action: sponsorships.length > 0 ? null : { label: "Sponsor Now (website)", run: () => openWebPageSignedIn("/getsponsored") } },
+      lines: [`Score: ${health.items[4].score}/20`, sponsorships.length > 0 ? `Currently sponsoring ${sponsorships.length} item${sponsorships.length > 1 ? "s" : ""}` : "Not currently sponsoring anything. Sponsorships are arranged on our website."],
+      action: null },
   ] : [];
   const nearest = sponsorships[0];
   const daysLeft = nearest ? Math.max(0, Math.ceil((new Date(nearest.expires_at).getTime() - Date.now()) / 86400000)) : 0;
@@ -692,12 +692,9 @@ export default function InsightsScreen() {
         <Text style={styles.muted}>
           {nearest
             ? `${nearest.tier.charAt(0).toUpperCase() + nearest.tier.slice(1)}-tier sponsorship on ${nearest.sponsorship_type === "business" ? "your business" : nearest.sponsorship_type === "product" ? "a product" : "a service"} is active until ${new Date(nearest.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.${sponsorships.length > 1 ? ` You also have ${sponsorships.length - 1} other active sponsorship${sponsorships.length > 2 ? "s" : ""}.` : ""}`
-            : "Sponsor your business to appear first in search results and reach more customers."}
+            : "Sponsor your business on our website to appear first in search results and reach more customers."}
         </Text>
         {nearest && <Text style={[styles.statValue, { marginTop: 8, color: daysLeft <= 7 ? colors.error : colors.white }]}>{daysLeft === 1 ? "1 day left" : `${daysLeft} days left`}</Text>}
-        <TouchableOpacity style={styles.webBtn} onPress={() => openWebPageSignedIn("/getsponsored")}>
-          <Text style={styles.webBtnText}>{sponsorships.length > 0 ? "Manage Sponsorship (website)" : "Sponsor Now (website)"}</Text>
-        </TouchableOpacity>
       </View>
     </ScrollView>
   );

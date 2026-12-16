@@ -23,7 +23,6 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/RootNavigator";
 import { supabase } from "../../lib/supabase";
-import { openWebPage } from "../../lib/webHandoff";
 import SpotlightMark from "../../components/SpotlightMark";
 import { colors } from "../../theme/colors";
 
@@ -67,9 +66,8 @@ export default function VendorLoginScreen() {
 
     // No vendor row → signup is web-only
     if (!vendor) {
-      setError("No vendor account found. Please sign up on our website first.");
+      setError("No vendor account found for this email. Please sign up on our website first.");
       setLoading(false);
-      openWebPage("/getlisted");
       return;
     }
 
@@ -84,7 +82,6 @@ export default function VendorLoginScreen() {
     if (!vendor.business_type) {
       setError("Please finish setting up your business type on our website.");
       setLoading(false);
-      openWebPage("/business-type");
       return;
     }
 
@@ -98,7 +95,6 @@ export default function VendorLoginScreen() {
     if (vendor.subscription_status === "pending" || vendor.subscription_status === "failed") {
       setError("There's an issue with your payment. Please resolve it on our website.");
       setLoading(false);
-      openWebPage(vendor.subscription_status === "pending" ? "/payment" : "/payment-failed");
       return;
     }
 
@@ -111,7 +107,6 @@ export default function VendorLoginScreen() {
     // Fallback — same as website
     setError("Please complete your payment on our website.");
     setLoading(false);
-    openWebPage("/payment");
   }
 
   return (
@@ -159,9 +154,7 @@ export default function VendorLoginScreen() {
           {loading ? <ActivityIndicator color={colors.black} /> : <Text style={styles.buttonText}>Log In</Text>}
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => openWebPage("/getlisted")}>
-          <Text style={styles.link}>Don't have a vendor account? Get listed</Text>
-        </TouchableOpacity>
+        <Text style={[styles.link, { color: colors.textSecondary }]}>Don't have a vendor account? Sign up on our website.</Text>
       </View>
     </KeyboardAwareScroll>
   );

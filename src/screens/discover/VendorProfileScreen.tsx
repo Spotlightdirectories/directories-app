@@ -30,7 +30,6 @@ import type { RootStackParamList } from "../../navigation/RootNavigator";
 import { supabase } from "../../lib/supabase";
 import { usePullRefresh } from "../../lib/usePullRefresh";
 import { uploadVendorFile } from "../../lib/uploadVendorFile";
-import { openWebPageSignedIn } from "../../lib/webHandoff";
 import SpotlightMark from "../../components/SpotlightMark";
 import AccountMenu from "../../components/AccountMenu";
 import VerifiedBadge from "../../components/VerifiedBadge";
@@ -1012,7 +1011,7 @@ export default function VendorProfileScreen() {
                 </View>
                 <Text style={styles.emptyText}>
                   {effectiveSocialLimit === 0
-                    ? "Social links aren't included in your current plan. Upgrade on the website to add them."
+                    ? "Social links aren't included in your current plan. Upgrade on our website to add them."
                     : `${socialLinks.length} of ${effectiveSocialLimit === Infinity ? "unlimited" : effectiveSocialLimit} used`}
                 </Text>
                 {socialLinks.map((link) => (
@@ -1152,10 +1151,7 @@ export default function VendorProfileScreen() {
             <Text style={styles.sectionTitle}>Business Video</Text>
             {!ownerVideoLimits.allowed ? (
               <>
-                <Text style={styles.aboutText}>Video isn't included in the Free plan. Upgrade your plan on the website to add a short business video.</Text>
-                <TouchableOpacity style={[styles.ownerBtn, { marginTop: 12, alignSelf: "flex-start" }]} onPress={() => openWebPageSignedIn("/getlisted?context=upgrade")}>
-                  <Text style={styles.ownerBtnText}>Open website</Text>
-                </TouchableOpacity>
+                <Text style={styles.aboutText}>Video isn't included in the Free plan. Upgrade your plan on our website to add a short business video.</Text>
               </>
             ) : (
               <>

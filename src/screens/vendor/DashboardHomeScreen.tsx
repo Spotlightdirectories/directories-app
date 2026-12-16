@@ -27,15 +27,14 @@
 // turn comes, not silently faked here.
 // ===============================================================
 
-import { useEffect, useState, useCallback, useRef } from "react";
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert, Modal, Image, Animated } from "react-native";
+import { useEffect, useState, useCallback } from "react";
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert, Modal, Image } from "react-native";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/RootNavigator";
 import { supabase } from "../../lib/supabase";
 import { usePullRefresh } from "../../lib/usePullRefresh";
-import { openWebPageSignedIn } from "../../lib/webHandoff";
 import SpotlightMark from "../../components/SpotlightMark";
 import ReferralCard from "../../components/ReferralCard";
 import { colors } from "../../theme/colors";
@@ -86,7 +85,6 @@ export default function DashboardHomeScreen() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [unreadRequests, setUnreadRequests] = useState(0);
   const [hiddenCounts, setHiddenCounts] = useState({ products: 0, services: 0 });
-  const pulse = useRef(new Animated.Value(1)).current;
 
   async function load() {
     const { data: { session: __s } } = await supabase.auth.getSession(); const user = __s?.user ?? null;
@@ -112,16 +110,6 @@ export default function DashboardHomeScreen() {
   }
 
   useEffect(() => { load(); }, []);
-
-  // Gentle pulse on the launch-bonus card.
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 0.78, duration: 900, useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
 
   useEffect(() => {
     if (!vendor || vendor.plan_tier !== "free" || !vendor.trial_started_at) return;
@@ -329,40 +317,35 @@ export default function DashboardHomeScreen() {
                   <Text style={styles.trialLabel}>Valid until</Text>
                   <Text style={styles.trialDays}>{fmtDate(vendor.expires_at as string)}</Text>
                   {renewSoon && (
-                    <Text style={styles.planSub}>{daysLeft} {daysLeft === 1 ? "day" : "days"} left{renewUrgent ? " - renew now so nothing is lost" : ""}</Text>
+                    <Text style={styles.planSub}>{daysLeft} {daysLeft === 1 ? "day" : "days"} left{renewUrgent ? " - renew on our website so nothing is lost" : ""}</Text>
                   )}
                 </View>
               )}
               {plan === "free" && (
                 <Text style={styles.planSub}>Start free: 2 products and 2 services visible to customers.</Text>
               )}
-              <TouchableOpacity style={[styles.upgradeBtn, { backgroundColor: renewUrgent ? "#f59e0b" : "#facc15" }]} onPress={() => openWebPageSignedIn("/getlisted?context=upgrade")}>
-                <Text style={styles.upgradeBtnText}>{renewSoon ? "Renew My Plan" : plan === "free" ? "Upgrade" : "Change Plan"}</Text>
-              </TouchableOpacity>
+              <Text style={styles.planSub}>To upgrade, renew or change your plan, go to our website. Questions about your plan? Contact support@spotlightdirectories.com.</Text>
             </View>
 
             {hiddenTotal > 0 && (
               <View style={[styles.card, styles.hiddenCard]}>
                 <Text style={styles.hiddenTitle}>Some of your items are hidden</Text>
                 <Text style={styles.hiddenText}>
-                  {hiddenCounts.products} product(s) and {hiddenCounts.services} service(s) are hidden from customers because they are beyond the limit of your current plan. They are safe and not deleted. Upgrade or renew and they show again. Look for the "Hidden on your plan" tag in your Products and Services lists.
+                  {hiddenCounts.products} product(s) and {hiddenCounts.services} service(s) are hidden from customers because they are beyond the limit of your current plan. They are safe and not deleted. Upgrade or renew on our website and they show again. Look for the "Hidden on your plan" tag in your Products and Services lists.
                 </Text>
               </View>
             )}
 
             {offerOn && (
-              <Animated.View style={[styles.card, styles.offerCard, { opacity: pulse }]}>
+              <View style={[styles.card, styles.offerCard]}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <FontAwesome6 name="gift" size={15} color={colors.primary} />
                   <Text style={styles.offerTitle}>Launch bonus: 3 months FREE</Text>
                 </View>
                 <Text style={styles.offerText}>
-                  Pay for any yearly plan (new or renewal) on or before 31 December 2026 and get 3 extra months on top. {offerDays} {offerDays === 1 ? "day" : "days"} left.
+                  Pay for any yearly plan (new or renewal) on our website on or before 31 December 2026 and get 3 extra months on top. {offerDays} {offerDays === 1 ? "day" : "days"} left.
                 </Text>
-                <TouchableOpacity style={styles.upgradeBtn} onPress={() => openWebPageSignedIn("/getlisted?context=upgrade")}>
-                  <Text style={styles.upgradeBtnText}>{isPaid ? "Renew yearly and get 3 months" : "Get my 3 free months"}</Text>
-                </TouchableOpacity>
-              </Animated.View>
+              </View>
             )}
           </>
         );
