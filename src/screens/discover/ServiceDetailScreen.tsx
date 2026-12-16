@@ -33,6 +33,7 @@ import FounderBadge from "../../components/FounderBadge";
 import SpotlightMark from "../../components/SpotlightMark";
 import QuoteRequestModal, { QuoteCustomer } from "../../components/QuoteRequestModal";
 import { colors } from "../../theme/colors";
+import ReportModal, { ReportLink } from "../../components/ReportModal";
 
 import { insertAnalytics } from "../../lib/analytics";
 import ThumbImage from "../../components/ThumbImage";
@@ -74,6 +75,7 @@ export default function ServiceDetailScreen() {
   const { vendorSlug, serviceSlug } = route.params;
 
   const [service, setService] = useState<ServiceData | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const [activeImage, setActiveImage] = useState("");
   // Request a Visit only shows for home-service categories (categories.allows_visit_request)
   const [visitAllowed, setVisitAllowed] = useState(false);
@@ -408,6 +410,11 @@ export default function ServiceDetailScreen() {
           />
         </View>
       )}
+
+      <View style={{ alignItems: "center", marginTop: 20 }}>
+        <ReportLink label="Report this service" onPress={() => setReportOpen(true)} />
+      </View>
+      <ReportModal visible={reportOpen} onClose={() => setReportOpen(false)} targetType="service" targetId={service.id} vendorId={service.vendor_id} what="this service" />
 
       <QuoteRequestModal
         visible={quoteOpen}

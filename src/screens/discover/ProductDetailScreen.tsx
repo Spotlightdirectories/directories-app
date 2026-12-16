@@ -29,6 +29,7 @@ import VerifiedBadge from "../../components/VerifiedBadge";
 import FounderBadge from "../../components/FounderBadge";
 import SpotlightMark from "../../components/SpotlightMark";
 import { colors } from "../../theme/colors";
+import ReportModal, { ReportLink } from "../../components/ReportModal";
 
 import { insertAnalytics } from "../../lib/analytics";
 import ThumbImage from "../../components/ThumbImage";
@@ -72,6 +73,7 @@ export default function ProductDetailScreen() {
   const { vendorSlug, productSlug } = route.params;
 
   const [product, setProduct] = useState<Product | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const [activeImage, setActiveImage] = useState("");
   const [moreProducts, setMoreProducts] = useState<RelatedProduct[]>([]);
   const [similarProducts, setSimilarProducts] = useState<RelatedProduct[]>([]);
@@ -331,6 +333,14 @@ export default function ProductDetailScreen() {
           />
         </View>
       )}
+      {product ? (
+        <View style={{ alignItems: "center", marginTop: 20 }}>
+          <ReportLink label="Report this product" onPress={() => setReportOpen(true)} />
+        </View>
+      ) : null}
+      {product ? (
+        <ReportModal visible={reportOpen} onClose={() => setReportOpen(false)} targetType="product" targetId={product.id} vendorId={product.vendor_id} what="this product" />
+      ) : null}
     </ScrollView>
   );
 }

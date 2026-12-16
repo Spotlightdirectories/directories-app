@@ -35,6 +35,7 @@ import AccountMenu from "../../components/AccountMenu";
 import VerifiedBadge from "../../components/VerifiedBadge";
 import FounderBadge from "../../components/FounderBadge";
 import { colors } from "../../theme/colors";
+import ReportModal, { ReportLink } from "../../components/ReportModal";
 
 import { insertAnalytics } from "../../lib/analytics";
 import ThumbImage from "../../components/ThumbImage";
@@ -174,7 +175,7 @@ type Vendor = {
 };
 
 type SocialLink = { id: string; platform: string; url: string };
-type Review = { reviewer_name: string; review_text: string; created_at: string; customer_id: string | null };
+type Review = { id: string; reviewer_name: string; review_text: string; created_at: string; customer_id: string | null };
 type Product = { id: string; slug: string; product_name: string; display_subcategory?: string | null; price: number; primary_image_url: string | null; available_location_ids?: number[] | null };
 type Service = {
   id: string; slug: string; service_name: string; starting_price: number; short_description: string | null; representative_image_url?: string | null;
@@ -286,6 +287,7 @@ export default function VendorProfileScreen() {
   const [videoBusy, setVideoBusy] = useState(false);
   const [videoStatus, setVideoStatus] = useState("");
   const [socialOpen, setSocialOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ type: "review" | "vendor"; id: string; what: string } | null>(null);
   const [newPlatform, setNewPlatform] = useState("instagram");
   const [newSocialUrl, setNewSocialUrl] = useState("");
   const [socialBusy, setSocialBusy] = useState(false);
@@ -347,7 +349,7 @@ export default function VendorProfileScreen() {
       (async () => {
       const { data: revs } = await supabase
         .from("vendor_reviews")
-        .select("reviewer_name, review_text, created_at, customer_id")
+        .select("id, reviewer_name, review_text, created_at, customer_id")
         .eq("vendor_id", v.id)
         .order("created_at", { ascending: false })
         .limit(10);
@@ -573,7 +575,7 @@ export default function VendorProfileScreen() {
     }
     setReviewModalOpen(false);
     setReviewText(""); setReviewRating(0);
-    const { data: revs } = await supabase.from("vendor_reviews").select("reviewer_name, review_text, created_at, customer_id").eq("vendor_id", vendor.id).order("created_at", { ascending: false }).limit(10);
+    const { data: revs } = await supabase.from("vendor_reviews").select("id, reviewer_name, review_text, created_at, customer_id").eq("vendor_id", vendor.id).order("created_at", { ascending: false }).limit(10);
     setReviews(revs || []);
     const { data: updated } = await supabase.from("vendors").select("average_rating, reviews_count").eq("id", vendor.id).maybeSingle();
     if (updated) setVendor((v) => v ? { ...v, ...updated } : v);
@@ -1342,9 +1344,30 @@ export default function VendorProfileScreen() {
                 <Text style={styles.reviewDate}>{getRelativeDate(r.created_at)}</Text>
               </View>
               <Text style={styles.reviewText}>{r.review_text}</Text>
+              {!isOwner && r.id ? (
+                <View style={{ alignItems: "flex-end", marginTop: 8 }}>
+                  <ReportLink label="Report review" onPress={() => setReportTarget({ type: "review", id: r.id, what: "this review" })} />
+                </View>
+              ) : null}
             </View>
           ))
         )}
+
+        {!isOwner && vendor?.id ? (
+          <View style={{ alignItems: "center", marginVertical: 14 }}>
+            <ReportLink label="Report this business" onPress={() => setReportTarget({ type: "vendor", id: vendor.id, what: "this business" })} />
+          </View>
+        ) : null}
+        {reportTarget ? (
+          <ReportModal
+            visible
+            onClose={() => setReportTarget(null)}
+            targetType={reportTarget.type}
+            targetId={reportTarget.id}
+            vendorId={vendor?.id}
+            what={reportTarget.what}
+          />
+        ) : null}
 
         {/* SIMILAR BUSINESSES — Slice 3 */}
         <View style={styles.sectionCard}>
