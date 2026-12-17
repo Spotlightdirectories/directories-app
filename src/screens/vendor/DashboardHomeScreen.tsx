@@ -28,7 +28,7 @@
 // ===============================================================
 
 import { useEffect, useState, useCallback } from "react";
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert, Modal, Image, Linking } from "react-native";
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert, Modal, Image } from "react-native";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -411,7 +411,7 @@ export default function DashboardHomeScreen() {
               <FontAwesome6 name="circle-question" size={14} color={colors.white} />
               <Text style={styles.menuItemText}>Help</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.menuItem} onPress={() => { setProfileMenuOpen(false); Linking.openURL("mailto:support@spotlightdirectories.com"); }}>
+            <TouchableOpacity style={styles.menuItem} onPress={() => { setProfileMenuOpen(false); navigation.navigate("Support"); }}>
               <FontAwesome6 name="headset" size={14} color={colors.white} />
               <Text style={styles.menuItemText}>Support</Text>
             </TouchableOpacity>

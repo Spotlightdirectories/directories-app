@@ -243,7 +243,7 @@ export default function ServiceDetailScreen() {
   const vendor = service.vendors;
   const allImages = [service.representative_image_url, service.secondary_image_url, ...(service.gallery_image_urls || [])].filter(Boolean) as string[];
   const hasImage = allImages.length > 0;
-  const thumbnails = allImages.slice(1);
+  const thumbnails = Array.from(new Set(allImages)); // every image, so the main one can always be picked again
   const specEntries = attributeLabels.map((def) => ({ label: def.label, value: service.attributes?.[def.key] || "" })).filter((e) => e.value);
 
   const rawDesc = service.short_description || "";
@@ -270,7 +270,7 @@ export default function ServiceDetailScreen() {
       {hasImage && (
         <>
           <Image source={{ uri: activeImage }} style={styles.mainImage} resizeMode="contain" />
-          {thumbnails.length > 0 && (
+          {thumbnails.length > 1 && (
             <View style={styles.thumbnailRow}>
               {thumbnails.map((src, i) => (
                 <TouchableOpacity key={i} onPress={() => setActiveImage(src)}>

@@ -191,7 +191,8 @@ export default function ProductDetailScreen() {
 
   const vendor = product.vendors;
   const keyDetails = product.key_details ? product.key_details.split("\n").map((l) => l.trim()).filter(Boolean) : [];
-  const thumbnails = [product.secondary_image_url, product.tertiary_image_url, ...(product.gallery_image_urls || [])].filter(Boolean) as string[];
+  // Every image, primary first, so a visitor can always go back to the primary one.
+  const thumbnails = Array.from(new Set([product.primary_image_url, product.secondary_image_url, product.tertiary_image_url, ...(product.gallery_image_urls || [])].filter(Boolean) as string[]));
   const specEntries = attributeLabels.map((def) => ({ label: def.label, value: product.attributes?.[def.key] || "" })).filter((e) => e.value);
 
   return (
@@ -210,7 +211,7 @@ export default function ProductDetailScreen() {
       {/* MEDIA */}
       <Image source={{ uri: activeImage }} style={styles.mainImage} resizeMode="contain" />
       {product.display_subcategory ? <Text style={{ color: colors.textSecondary, fontSize: 13, paddingHorizontal: 16, marginTop: 6 }}>{product.display_subcategory}</Text> : null}
-      {thumbnails.length > 0 && (
+      {thumbnails.length > 1 && (
         <View style={styles.thumbnailRow}>
           {thumbnails.map((src, i) => (
             <TouchableOpacity key={i} onPress={() => setActiveImage(src)}>
