@@ -2,10 +2,15 @@
 // src/components/BottomNav.tsx
 //
 // The fixed bottom bar. It sits under the screens (never scrolls with
-// them) and changes with where the person is:
-//   - Customer / visitor areas:  Home · Saved · Requests · Account
-//   - Vendor dashboard areas:    Dashboard · Products · Services · Insights · Account
-// Hidden on the login / sign-up screens and while the keyboard is open.
+// them). Which version shows depends on HOW THE PERSON IS USING THE APP,
+// not on the single screen they are on:
+//   - Vendor mode:              Home · Dashboard · Products · Services · Account
+//   - Customer / visitor mode:  Home · Saved · Requests · Account
+// Vendor mode starts when they open a vendor screen (e.g. after a vendor
+// login) and stays, even on Home or Search. Customer mode starts when
+// they open a customer screen. The mode is remembered on the phone and
+// cleared when they log out. Hidden on the login / sign-up screens and
+// while the keyboard is open.
 //
 // Tapping a tab starts that area fresh (so the back button always has
 // somewhere sensible to go: customer tabs go back to Home, vendor tabs
@@ -14,16 +19,20 @@
 
 import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Keyboard, Modal, Pressable, Alert } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { navigationRef } from "../navigation/navigationRef";
 import { supabase } from "../lib/supabase";
 import { colors } from "../theme/colors";
 
+const MODE_KEY = "spotlight_nav_mode";
 const HIDDEN_ON = ["AccountType", "VendorLogin", "CustomerLogin", "CustomerSignup", "LoggedIn"];
 
 const VENDOR_ROUTES = ["DashboardHome", "Products", "Services", "Insights", "Portfolio", "VisitRequestsReceived", "ProfileEdit", "Settings"];
+const CUSTOMER_ROUTES = ["CustomerDashboard", "Favorites", "MyReviews", "RecentlyViewed", "MyInquiries", "MyVisitRequests", "MyQuoteRequests", "SearchHistory"];
 
+type Mode = "vendor" | "customer";
 type Tab = { key: string; label: string; icon: string };
 
 const CUSTOMER_TABS: Tab[] = [
@@ -33,10 +42,10 @@ const CUSTOMER_TABS: Tab[] = [
   { key: "account", label: "Account", icon: "user" },
 ];
 const VENDOR_TABS: Tab[] = [
+  { key: "vhome", label: "Home", icon: "house" },
   { key: "dashboard", label: "Dashboard", icon: "gauge" },
   { key: "products", label: "Products", icon: "box" },
   { key: "services", label: "Services", icon: "screwdriver-wrench" },
-  { key: "insights", label: "Insights", icon: "chart-line" },
   { key: "vaccount", label: "Account", icon: "user" },
 ];
 
@@ -50,8 +59,8 @@ function activeVendorTab(route: string): string {
   if (route === "DashboardHome") return "dashboard";
   if (route === "Products") return "products";
   if (route === "Services") return "services";
-  if (route === "Insights") return "insights";
-  return "vaccount";
+  if (VENDOR_ROUTES.includes(route)) return "vaccount"; // Insights, Portfolio, Profile, Settings, Requests
+  return "vhome";
 }
 
 // Start an area fresh: back goes to `base` (or nowhere, if the target is the base).
@@ -67,6 +76,8 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
   const insets = useSafeAreaInsets();
   const [keyboardUp, setKeyboardUp] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [mode, setMode] = useState<Mode>("customer");
+  const [hasCustomer, setHasCustomer] = useState(false);
 
   useEffect(() => {
     const a = Keyboard.addListener("keyboardDidShow", () => setKeyboardUp(true));
@@ -74,14 +85,52 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
     return () => { a.remove(); b.remove(); };
   }, []);
 
+  // Logging out (anywhere in the app) resets the mode.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        setMode("customer");
+        AsyncStorage.removeItem(MODE_KEY).catch(() => {});
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  // Work out the mode whenever the screen changes.
+  useEffect(() => {
+    if (!routeName) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (cancelled) return;
+        if (!session) { setMode("customer"); AsyncStorage.removeItem(MODE_KEY).catch(() => {}); return; }
+        if (VENDOR_ROUTES.includes(routeName)) { setMode("vendor"); AsyncStorage.setItem(MODE_KEY, "vendor").catch(() => {}); return; }
+        if (CUSTOMER_ROUTES.includes(routeName)) { setMode("customer"); AsyncStorage.setItem(MODE_KEY, "customer").catch(() => {}); return; }
+        // A neutral screen (Home, search, a profile...): keep the remembered mode.
+        const stored = await AsyncStorage.getItem(MODE_KEY);
+        if (cancelled) return;
+        if (stored === "vendor" || stored === "customer") { setMode(stored); return; }
+        // Nothing remembered yet (e.g. already logged in before this update): a vendor-only account is a vendor.
+        const uid = session.user.id;
+        const [{ data: c }, { data: v }] = await Promise.all([
+          supabase.from("customers").select("id").eq("auth_user_id", uid).maybeSingle(),
+          supabase.from("vendors").select("id").eq("auth_user_id", uid).maybeSingle(),
+        ]);
+        if (cancelled) return;
+        setMode(v && !c ? "vendor" : "customer");
+      } catch { /* keep the current mode */ }
+    })();
+    return () => { cancelled = true; };
+  }, [routeName]);
+
   if (!routeName || HIDDEN_ON.includes(routeName) || keyboardUp) return null;
 
-  const isVendor = VENDOR_ROUTES.includes(routeName);
+  const isVendor = mode === "vendor";
   const tabs = isVendor ? VENDOR_TABS : CUSTOMER_TABS;
   const active = isVendor ? activeVendorTab(routeName) : activeCustomerTab(routeName);
 
-  // Is the person signed in with a customer profile?
-  async function customerRowExists(): Promise<{ session: boolean; customer: boolean; vendor: boolean }> {
+  async function who(): Promise<{ session: boolean; customer: boolean; vendor: boolean }> {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return { session: false, customer: false, vendor: false };
@@ -97,7 +146,7 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
   }
 
   async function needCustomer(): Promise<boolean> {
-    const s = await customerRowExists();
+    const s = await who();
     if (s.customer) return true;
     if (!s.session) {
       if (navigationRef.isReady()) (navigationRef as any).navigate("CustomerLogin", { reason: "continue" });
@@ -109,19 +158,20 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
 
   // Tapping the tab you are already on does nothing (so a search or scroll is not wiped).
   const ROOT_OF: Record<string, string> = {
-    home: "Home", saved: "Favorites", account: "CustomerDashboard",
-    dashboard: "DashboardHome", products: "Products", services: "Services", insights: "Insights",
+    home: "Home", vhome: "Home", saved: "Favorites", account: "CustomerDashboard",
+    dashboard: "DashboardHome", products: "Products", services: "Services",
   };
 
   async function press(key: string) {
     setSheet(null);
     if (ROOT_OF[key] && ROOT_OF[key] === routeName) return;
     switch (key) {
-      case "home": startAt("Home"); break;
+      case "home":
+      case "vhome": startAt("Home"); break;
       case "saved": if (await needCustomer()) startAt("Home", "Favorites"); break;
       case "requests": if (await needCustomer()) setSheet("requests"); break;
       case "account": {
-        const s = await customerRowExists();
+        const s = await who();
         if (!s.session) { if (navigationRef.isReady()) (navigationRef as any).navigate("AccountType"); break; }
         if (s.customer) startAt("Home", "CustomerDashboard");
         else if (s.vendor) startAt("DashboardHome");
@@ -130,14 +180,20 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
       case "dashboard": startAt("DashboardHome"); break;
       case "products": startAt("DashboardHome", "Products"); break;
       case "services": startAt("DashboardHome", "Services"); break;
-      case "insights": startAt("DashboardHome", "Insights"); break;
-      case "vaccount": setSheet("vendorAccount"); break;
+      case "vaccount": {
+        const s = await who();
+        setHasCustomer(s.customer);
+        setSheet("vendorAccount");
+        break;
+      }
     }
   }
 
   async function logout() {
     setSheet(null);
     try { await supabase.auth.signOut(); } catch { /* still leave */ }
+    AsyncStorage.removeItem(MODE_KEY).catch(() => {});
+    setMode("customer");
     startAt("Home");
   }
 
@@ -177,10 +233,10 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
             {sheet === "vendorAccount" && (
               <>
                 {sheetItem("Edit Profile", "pen", () => { setSheet(null); startAt("DashboardHome", "ProfileEdit"); })}
-                {sheetItem("Visit Requests", "shield-heart", () => { setSheet(null); startAt("DashboardHome", "VisitRequestsReceived"); })}
+                {sheetItem("Requests", "inbox", () => { setSheet(null); startAt("DashboardHome", "VisitRequestsReceived"); })}
                 {sheetItem("Portfolio", "images", () => { setSheet(null); startAt("DashboardHome", "Portfolio"); })}
-                {sheetItem("Settings", "gear", () => { setSheet(null); startAt("DashboardHome", "Settings"); })}
-                {sheetItem("Browse Spotlight", "house", () => { setSheet(null); startAt("Home"); })}
+                {sheetItem("Business Insights", "chart-line", () => { setSheet(null); startAt("DashboardHome", "Insights"); })}
+                {hasCustomer && sheetItem("Switch to customer view", "repeat", () => { setSheet(null); startAt("Home", "CustomerDashboard"); })}
                 {sheetItem("Log Out", "right-from-bracket", logout, "#ef4444")}
               </>
             )}
