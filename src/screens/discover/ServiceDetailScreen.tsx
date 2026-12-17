@@ -38,6 +38,7 @@ import ReportModal, { ReportLink } from "../../components/ReportModal";
 import { insertAnalytics } from "../../lib/analytics";
 import ThumbImage from "../../components/ThumbImage";
 import AvailableAt from "../../components/AvailableAt";
+import SaveItemButton from "../../components/SaveItemButton";
 type Route = RouteProp<RootStackParamList, "ServiceDetail">;
 type Nav = NativeStackNavigationProp<RootStackParamList, "ServiceDetail">;
 
@@ -296,6 +297,8 @@ export default function ServiceDetailScreen() {
             Starting From <Text style={styles.price}>₦{Number(service.starting_price).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
           </Text>
         )}
+
+        <View style={!hasImage ? { alignItems: "center" } : undefined}><SaveItemButton kind="service" itemId={service.id} /></View>
 
         <View style={styles.vendorMeta}>
           <View style={[styles.vendorRow, !hasImage && styles.centerRow]}>

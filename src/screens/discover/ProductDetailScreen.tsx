@@ -34,6 +34,7 @@ import ReportModal, { ReportLink } from "../../components/ReportModal";
 import { insertAnalytics } from "../../lib/analytics";
 import ThumbImage from "../../components/ThumbImage";
 import AvailableAt from "../../components/AvailableAt";
+import SaveItemButton from "../../components/SaveItemButton";
 type Route = RouteProp<RootStackParamList, "ProductDetail">;
 type Nav = NativeStackNavigationProp<RootStackParamList, "ProductDetail">;
 
@@ -225,6 +226,8 @@ export default function ProductDetailScreen() {
         <Text style={styles.name}>{product.product_name}</Text>
         <AvailableAt vendorId={product.vendor_id} ids={product.available_location_ids} />
         <Text style={styles.price}>₦ {Number(product.price || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
+
+        <SaveItemButton kind="product" itemId={product.id} />
 
         <View style={styles.vendorMeta}>
           <View style={styles.vendorRow}>

@@ -1,7 +1,7 @@
 // ===============================================================
 // src/screens/customer/FavoritesScreen.tsx
 //
-// "My Favorites" -- a real list of vendors the customer has saved,
+// "Saved" -- businesses, products and services the customer has saved,
 // reading the same customer_favorites table the Save button on
 // Vendor Profile already writes to. Includes an unfavorite action
 // right from the list, not just view-only.
@@ -36,6 +36,19 @@ type FavoriteVendor = {
   reviews_count: number;
 };
 
+type SavedItem = {
+  savedId: string;
+  kind: "product" | "service";
+  slug: string;
+  name: string;
+  image: string | null;
+  priceText: string;
+  vendorSlug: string;
+  vendorName: string;
+};
+
+type Tab = "businesses" | "products" | "services";
+
 function Badge({ status }: { status: string }) {
   return <VerifiedBadge status={status} size={16} />;
 }
@@ -46,6 +59,9 @@ export default function FavoritesScreen() {
   const [error, setError] = useState(false);
   const [favorites, setFavorites] = useState<FavoriteVendor[]>([]);
   const [customerId, setCustomerId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("businesses");
+  const [products, setProducts] = useState<SavedItem[]>([]);
+  const [services, setServices] = useState<SavedItem[]>([]);
 
   async function load() {
     const { data: { session: __s } } = await supabase.auth.getSession(); const user = __s?.user ?? null;
@@ -83,6 +99,36 @@ export default function FavoritesScreen() {
       }
       setFavorites(list);
     }
+
+    // Saved products and services
+    try {
+      const { data: saved } = await supabase
+        .from("customer_saved_items")
+        .select("id, created_at, vendor_products(id, slug, product_name, price, primary_image_url, vendor_id, hidden_by_plan), vendor_services(id, slug, service_name, starting_price, pricing_mode, representative_image_url, vendor_id, hidden_by_plan, is_active)")
+        .eq("customer_id", customer.id)
+        .order("created_at", { ascending: false });
+      const rows: any[] = saved || [];
+      const vendorIds = Array.from(new Set(rows.map((r) => r.vendor_products?.vendor_id || r.vendor_services?.vendor_id).filter(Boolean)));
+      const vmap: Record<string, { slug: string; name: string }> = {};
+      if (vendorIds.length > 0) {
+        const { data: vs } = await supabase.from("vendors").select("id, slug, name").in("id", vendorIds);
+        (vs || []).forEach((v: any) => { vmap[v.id] = { slug: v.slug, name: v.name }; });
+      }
+      const money = (n: any) => "₦" + Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 });
+      const prods: SavedItem[] = [];
+      const servs: SavedItem[] = [];
+      rows.forEach((r) => {
+        const p = r.vendor_products;
+        const sv = r.vendor_services;
+        if (p && !p.hidden_by_plan && vmap[p.vendor_id]) {
+          prods.push({ savedId: r.id, kind: "product", slug: p.slug, name: p.product_name, image: p.primary_image_url || null, priceText: money(p.price), vendorSlug: vmap[p.vendor_id].slug, vendorName: vmap[p.vendor_id].name });
+        } else if (sv && !sv.hidden_by_plan && sv.is_active !== false && vmap[sv.vendor_id]) {
+          servs.push({ savedId: r.id, kind: "service", slug: sv.slug, name: sv.service_name, image: sv.representative_image_url || null, priceText: sv.pricing_mode === "quote" || sv.starting_price == null ? "Contact for a quote" : "From " + money(sv.starting_price), vendorSlug: vmap[sv.vendor_id].slug, vendorName: vmap[sv.vendor_id].name });
+        }
+      });
+      setProducts(prods);
+      setServices(servs);
+    } catch {}
     setLoading(false);
   }
 
@@ -94,6 +140,19 @@ export default function FavoritesScreen() {
   async function doRemove(favoriteId: string) {
     setFavorites((prev) => prev.filter((f) => f.favoriteId !== favoriteId));
     await supabase.from("customer_favorites").delete().eq("id", favoriteId);
+  }
+
+  async function removeItem(item: SavedItem) {
+    if (item.kind === "product") setProducts((prev) => prev.filter((x) => x.savedId !== item.savedId));
+    else setServices((prev) => prev.filter((x) => x.savedId !== item.savedId));
+    await supabase.from("customer_saved_items").delete().eq("id", item.savedId);
+  }
+
+  function confirmRemoveItem(item: SavedItem) {
+    Alert.alert("Remove from saved?", `${item.name} will be removed from your saved items.`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => removeItem(item) },
+    ]);
   }
 
   // Ask first, so an accidental tap never silently removes a vendor.
@@ -121,47 +180,90 @@ export default function FavoritesScreen() {
         <SpotlightMark size={22} />
         <AccountMenu />
       </View>
-      <Text style={styles.title}>My Favorites</Text>
-      <Text style={styles.subtitle}>Vendors you've saved</Text>
+      <Text style={styles.title}>Saved</Text>
+      <Text style={styles.subtitle}>Businesses, products and services you've saved</Text>
+
+      <View style={styles.tabs}>
+        {([["businesses", "Businesses", favorites.length], ["products", "Products", products.length], ["services", "Services", services.length]] as [Tab, string, number][]).map(([key, label, count]) => (
+          <TouchableOpacity key={key} style={[styles.tab, tab === key && styles.tabActive]} onPress={() => setTab(key)}>
+            <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{label} ({count})</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
       {error ? (
-        <Text style={styles.empty}>Couldn't load your favorites right now.</Text>
-      ) : favorites.length === 0 ? (
-        <Text style={styles.empty}>No favorites yet — tap the heart on a vendor's profile to save them here.</Text>
-      ) : (
-        <FlatList
-          refreshControl={refreshControl}
-          data={favorites}
-          keyExtractor={(item) => item.favoriteId}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.card}
-              onPress={() => navigation.navigate("VendorProfile", { slug: item.slug })}
-            >
-              <ThumbImage
-                uri={item.logo_url || "https://spotlightdirectories.com/images/default-vendor-logo.png"}
-                style={styles.logo}
-              />
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <View style={styles.nameRow}>
-                  <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
-                  <FounderBadge slug={item.slug} size={14} />
-                  <Badge status={item.verification_status} />
-                </View>
-                {item.categoryLine ? <Text style={styles.category} numberOfLines={2}>{item.categoryLine}</Text> : null}
-                <Text style={styles.rating}>★ {Number(item.average_rating || 0).toFixed(1)} ({item.reviews_count || 0})</Text>
-              </View>
+        <Text style={styles.empty}>Couldn't load your saved items. Please make sure you are logged in with a customer account.</Text>
+      ) : tab === "businesses" ? (
+        favorites.length === 0 ? (
+          <Text style={styles.empty}>No saved businesses yet. Tap the heart on a business's profile to save it here.</Text>
+        ) : (
+          <FlatList
+            refreshControl={refreshControl}
+            data={favorites}
+            keyExtractor={(item) => item.favoriteId}
+            contentContainerStyle={{ paddingBottom: 90 }}
+            renderItem={({ item }) => (
               <TouchableOpacity
-                style={styles.removeBtn}
-                onPress={() => removeFavorite(item.favoriteId, item.name)}
+                style={styles.card}
+                onPress={() => navigation.navigate("VendorProfile", { slug: item.slug })}
               >
-                <FontAwesome6 name="heart-crack" size={13} color={colors.textSecondary} />
-                <Text style={styles.removeBtnText}>Remove</Text>
+                <ThumbImage
+                  uri={item.logo_url || "https://spotlightdirectories.com/images/default-vendor-logo.png"}
+                  style={styles.logo}
+                />
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <View style={styles.nameRow}>
+                    <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
+                    <FounderBadge slug={item.slug} size={14} />
+                    <Badge status={item.verification_status} />
+                  </View>
+                  {item.categoryLine ? <Text style={styles.category} numberOfLines={2}>{item.categoryLine}</Text> : null}
+                  <Text style={styles.rating}>★ {Number(item.average_rating || 0).toFixed(1)} ({item.reviews_count || 0})</Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.removeBtn}
+                  onPress={() => removeFavorite(item.favoriteId, item.name)}
+                >
+                  <FontAwesome6 name="heart-crack" size={13} color={colors.textSecondary} />
+                  <Text style={styles.removeBtnText}>Remove</Text>
+                </TouchableOpacity>
               </TouchableOpacity>
-            </TouchableOpacity>
-          )}
-        />
+            )}
+          />
+        )
+      ) : (
+        (tab === "products" ? products : services).length === 0 ? (
+          <Text style={styles.empty}>{tab === "products" ? "No saved products yet. Tap the heart on a product to save it here." : "No saved services yet. Tap the heart on a service to save it here."}</Text>
+        ) : (
+          <FlatList
+            refreshControl={refreshControl}
+            data={tab === "products" ? products : services}
+            keyExtractor={(item) => item.savedId}
+            contentContainerStyle={{ paddingBottom: 90 }}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={styles.card}
+                onPress={() => item.kind === "product"
+                  ? navigation.navigate("ProductDetail", { vendorSlug: item.vendorSlug, productSlug: item.slug })
+                  : navigation.navigate("ServiceDetail", { vendorSlug: item.vendorSlug, serviceSlug: item.slug })}
+              >
+                <ThumbImage
+                  uri={item.image || "https://spotlightdirectories.com/images/default-vendor-logo.png"}
+                  style={styles.logo}
+                />
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
+                  <Text style={styles.category} numberOfLines={1}>By {item.vendorName}</Text>
+                  <Text style={styles.rating}>{item.priceText}</Text>
+                </View>
+                <TouchableOpacity style={styles.removeBtn} onPress={() => confirmRemoveItem(item)}>
+                  <FontAwesome6 name="heart-crack" size={13} color={colors.textSecondary} />
+                  <Text style={styles.removeBtnText}>Remove</Text>
+                </TouchableOpacity>
+              </TouchableOpacity>
+            )}
+          />
+        )
       )}
     </View>
   );
@@ -173,7 +275,12 @@ const styles = StyleSheet.create({
   back: { color: colors.primary, fontSize: 15 },
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
   title: { color: colors.white, fontSize: 22, fontWeight: "700" },
-  subtitle: { color: colors.textSecondary, fontSize: 13, marginTop: 4, marginBottom: 20 },
+  subtitle: { color: colors.textSecondary, fontSize: 13, marginTop: 4, marginBottom: 14 },
+  tabs: { flexDirection: "row", gap: 8, marginBottom: 16 },
+  tab: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
+  tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  tabText: { color: colors.textSecondary, fontSize: 12, fontWeight: "600" },
+  tabTextActive: { color: "#000" },
   empty: { color: colors.textSecondary, fontSize: 14, textAlign: "center", marginTop: 40 },
   card: {
     flexDirection: "row",

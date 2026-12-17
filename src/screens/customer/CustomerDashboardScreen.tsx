@@ -115,11 +115,11 @@ export default function CustomerDashboardScreen() {
     setCustomer((c) => (c ? { ...c, account_status: "active", scheduled_deletion_at: null } : c));
   }
 
-  // Replaces the old "Back to Home" link, which just landed on the
-  // login screen (there is no home to go back to once signed in).
-  async function handleLogout() {
-    await supabase.auth.signOut();
-    navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+  // Back goes to the previous screen; if there is none, to Home.
+  // (Logging out is in the profile menu at the top right.)
+  function handleBack() {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.reset({ index: 0, routes: [{ name: "Home" }] });
   }
 
   if (loading) return <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>;
@@ -128,8 +128,8 @@ export default function CustomerDashboardScreen() {
   return (
     <ScrollView refreshControl={refreshControl} style={styles.container} contentContainerStyle={styles.scrollContent}>
       <View style={styles.topRow}>
-        <TouchableOpacity onPress={handleLogout}>
-          <Text style={styles.back}>Log Out</Text>
+        <TouchableOpacity onPress={handleBack}>
+          <Text style={styles.back}>‹ Back</Text>
         </TouchableOpacity>
         <SpotlightMark size={22} />
         <AccountMenu />

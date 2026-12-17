@@ -168,13 +168,19 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
     switch (key) {
       case "home":
       case "vhome": startAt("Home"); break;
-      case "saved": if (await needCustomer()) startAt("Home", "Favorites"); break;
-      case "requests": if (await needCustomer()) setSheet("requests"); break;
+      case "saved":
+      case "requests":
       case "account": {
-        const s = await who();
-        if (!s.session) { if (navigationRef.isReady()) (navigationRef as any).navigate("AccountType"); break; }
-        if (s.customer) startAt("Home", "CustomerDashboard");
-        else if (s.vendor) startAt("DashboardHome");
+        // Instant: only the local login is checked, no server call before opening.
+        let signedIn = false;
+        try { const { data: { session } } = await supabase.auth.getSession(); signedIn = !!session; } catch {}
+        if (!signedIn) {
+          if (navigationRef.isReady()) (navigationRef as any).navigate(key === "account" ? "AccountType" : "CustomerLogin", key === "account" ? undefined : { reason: "continue" });
+          break;
+        }
+        if (key === "saved") startAt("Home", "Favorites");
+        else if (key === "requests") setSheet("requests");
+        else startAt("Home", "CustomerDashboard");
         break;
       }
       case "dashboard": startAt("DashboardHome"); break;
