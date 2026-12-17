@@ -317,21 +317,21 @@ export default function DashboardHomeScreen() {
                   <Text style={styles.trialLabel}>Valid until</Text>
                   <Text style={styles.trialDays}>{fmtDate(vendor.expires_at as string)}</Text>
                   {renewSoon && (
-                    <Text style={styles.planSub}>{daysLeft} {daysLeft === 1 ? "day" : "days"} left{renewUrgent ? " - renew on our website so nothing is lost" : ""}</Text>
+                    <Text style={styles.planSub}>{daysLeft} {daysLeft === 1 ? "day" : "days"} left{renewUrgent ? " - log in to your account on the web to renew so nothing is lost" : ""}</Text>
                   )}
                 </View>
               )}
               {plan === "free" && (
                 <Text style={styles.planSub}>Start free: 2 products and 2 services visible to customers.</Text>
               )}
-              <Text style={styles.planSub}>To upgrade, renew or change your plan, go to our website. Questions about your plan? Contact support@spotlightdirectories.com.</Text>
+              <Text style={styles.planSub}>To upgrade, renew or change your plan, log in to your account on the web. Questions about your plan? Contact support@spotlightdirectories.com.</Text>
             </View>
 
             {hiddenTotal > 0 && (
               <View style={[styles.card, styles.hiddenCard]}>
                 <Text style={styles.hiddenTitle}>Some of your items are hidden</Text>
                 <Text style={styles.hiddenText}>
-                  {hiddenCounts.products} product(s) and {hiddenCounts.services} service(s) are hidden from customers because they are beyond the limit of your current plan. They are safe and not deleted. Upgrade or renew on our website and they show again. Look for the "Hidden on your plan" tag in your Products and Services lists.
+                  {hiddenCounts.products} product(s) and {hiddenCounts.services} service(s) are hidden from customers because they are beyond the limit of your current plan. They are safe and not deleted. Upgrade or renew by logging in to your account on the web and they show again. Look for the "Hidden on your plan" tag in your Products and Services lists.
                 </Text>
               </View>
             )}
@@ -343,7 +343,7 @@ export default function DashboardHomeScreen() {
                   <Text style={styles.offerTitle}>Launch bonus: 3 months FREE</Text>
                 </View>
                 <Text style={styles.offerText}>
-                  Pay for any yearly plan (new or renewal) on our website on or before 31 December 2026 and get 3 extra months on top. {offerDays} {offerDays === 1 ? "day" : "days"} left.
+                  Pay for any yearly plan (new or renewal) by logging in to your account on the web on or before 31 December 2026 and get 3 extra months on top. {offerDays} {offerDays === 1 ? "day" : "days"} left.
                 </Text>
               </View>
             )}

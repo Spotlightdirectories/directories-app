@@ -262,7 +262,7 @@ export default function ServicesScreen() {
       return;
     }
     if (totalCount >= currentLimit) {
-      Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} services. Upgrade on our website to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
+      Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} services. Upgrade by logging in to your account on the web to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
       return;
     }
     if (!editingId && subSubcategoryId && usedSubSubcategoryIds.has(subSubcategoryId)) {
@@ -472,7 +472,7 @@ export default function ServicesScreen() {
           style={styles.addBtn}
           onPress={() => {
             if (!formOpen && totalCount >= currentLimit) {
-              Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} services. Upgrade on our website to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
+              Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} services. Upgrade by logging in to your account on the web to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
               return;
             }
             setFormOpen((v) => !v);

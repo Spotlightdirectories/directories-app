@@ -33,6 +33,7 @@ import type { RootStackParamList } from "../navigation/RootNavigator";
 import { supabase } from "../lib/supabase";
 import AccountMenu from "../components/AccountMenu";
 import SponsoredVendorsRow from "../components/SponsoredVendorsRow";
+import HomeFeed from "../components/HomeFeed";
 import { nigeriaData } from "../lib/nigeria-data";
 import { colors } from "../theme/colors";
 
@@ -364,6 +365,16 @@ export default function HomeScreen() {
       </TouchableOpacity>
 
       <SponsoredVendorsRow />
+
+      <HomeFeed
+        state={state}
+        lga={lga}
+        verifiedOnly={verifiedOnly}
+        distanceEnabled={distanceEnabled}
+        userLat={userLat}
+        userLng={userLng}
+        radius={radius}
+      />
 
       {/* MORE FILTERS MODAL — shared by both paths */}
       <Modal visible={filtersOpen} animationType="slide" transparent onRequestClose={() => setFiltersOpen(false)}>

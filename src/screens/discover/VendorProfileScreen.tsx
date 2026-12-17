@@ -1013,7 +1013,7 @@ export default function VendorProfileScreen() {
                 </View>
                 <Text style={styles.emptyText}>
                   {effectiveSocialLimit === 0
-                    ? "Social links aren't included in your current plan. Upgrade on our website to add them."
+                    ? "Social links aren't included in your current plan. Upgrade by logging in to your account on the web to add them."
                     : `${socialLinks.length} of ${effectiveSocialLimit === Infinity ? "unlimited" : effectiveSocialLimit} used`}
                 </Text>
                 {socialLinks.map((link) => (
@@ -1153,7 +1153,7 @@ export default function VendorProfileScreen() {
             <Text style={styles.sectionTitle}>Business Video</Text>
             {!ownerVideoLimits.allowed ? (
               <>
-                <Text style={styles.aboutText}>Video isn't included in the Free plan. Upgrade your plan on our website to add a short business video.</Text>
+                <Text style={styles.aboutText}>Video isn't included in the Free plan. Upgrade your plan by logging in to your account on the web to add a short business video.</Text>
               </>
             ) : (
               <>

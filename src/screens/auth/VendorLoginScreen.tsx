@@ -80,7 +80,7 @@ export default function VendorLoginScreen() {
 
     // Business type setup is web-only
     if (!vendor.business_type) {
-      setError("Please finish setting up your business type on our website.");
+      setError("Please log in to your account on the web to finish setting up your business type.");
       setLoading(false);
       return;
     }
@@ -93,7 +93,7 @@ export default function VendorLoginScreen() {
 
     // Paid plan, payment not resolved → web-only
     if (vendor.subscription_status === "pending" || vendor.subscription_status === "failed") {
-      setError("There's an issue with your payment. Please resolve it on our website.");
+      setError("There's an issue with your payment. Please log in to your account on the web to resolve it.");
       setLoading(false);
       return;
     }
@@ -105,7 +105,7 @@ export default function VendorLoginScreen() {
     }
 
     // Fallback — same as website
-    setError("Please complete your payment on our website.");
+    setError("Please log in to your account on the web to complete your payment.");
     setLoading(false);
   }
 

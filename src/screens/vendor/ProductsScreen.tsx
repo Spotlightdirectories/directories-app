@@ -256,7 +256,7 @@ export default function ProductsScreen() {
       return;
     }
     if (totalCount >= currentLimit) {
-      Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} products. Upgrade on our website to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
+      Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} products. Upgrade by logging in to your account on the web to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
       return;
     }
 
@@ -471,7 +471,7 @@ export default function ProductsScreen() {
           style={styles.addBtn}
           onPress={() => {
             if (!formOpen && totalCount >= currentLimit) {
-              Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} products. Upgrade on our website to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
+              Alert.alert("Plan limit reached", `Your current plan allows up to ${currentLimit} products. Upgrade by logging in to your account on the web to add more. Questions about your plan? Contact support@spotlightdirectories.com.`);
               return;
             }
             setFormOpen((v) => !v);
