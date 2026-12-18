@@ -21,6 +21,7 @@ import AccountMenu from "../../components/AccountMenu";
 import LegalLinks from "../../components/LegalLinks";
 import AnalyticsOptOut from "../../components/AnalyticsOptOut";
 import { colors } from "../../theme/colors";
+import { useNotifications, refreshNotifications } from "../../lib/notifications";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "CustomerDashboard">;
 
@@ -36,6 +37,8 @@ const CARDS = [
 
 export default function CustomerDashboardScreen() {
   const navigation = useNavigation<Nav>();
+  const notif = useNotifications();
+  useEffect(() => { refreshNotifications(); }, []);
   const [loading, setLoading] = useState(true);
   const [customer, setCustomer] = useState<{ id: string; name: string | null; email: string | null; account_status?: string | null; scheduled_deletion_at?: string | null } | null>(null);
   const [showDelete, setShowDelete] = useState(false);
@@ -136,6 +139,20 @@ export default function CustomerDashboardScreen() {
       </View>
       <Text style={styles.name}>{customer.name || "My Account"}</Text>
       <Text style={styles.email}>{customer.email || ""}</Text>
+
+      <TouchableOpacity
+        onPress={() => navigation.navigate("Notifications")}
+        style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#141414", borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, marginBottom: 16 }}
+      >
+        <FontAwesome6 name="bell" size={16} color={colors.primary} />
+        <Text style={{ color: colors.white, fontWeight: "700", fontSize: 14, flex: 1 }}>Notifications</Text>
+        {notif.count > 0 && (
+          <View style={{ backgroundColor: "#dc2626", borderRadius: 10, minWidth: 20, height: 20, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}>
+            <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>{notif.count > 9 ? "9+" : notif.count}</Text>
+          </View>
+        )}
+        <FontAwesome6 name="chevron-right" size={12} color={colors.textSecondary} />
+      </TouchableOpacity>
 
       {customer.account_status === "closing" && (
         <View style={{ backgroundColor: "#141414", borderWidth: 1, borderColor: "#f0b86e", borderRadius: 10, padding: 14, marginBottom: 20 }}>

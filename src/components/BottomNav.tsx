@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { navigationRef } from "../navigation/navigationRef";
 import { supabase } from "../lib/supabase";
 import { colors } from "../theme/colors";
+import { useNotifications, refreshNotifications, clearNotifications } from "../lib/notifications";
 
 const MODE_KEY = "spotlight_nav_mode";
 const HIDDEN_ON = ["AccountType", "VendorLogin", "CustomerLogin", "CustomerSignup", "LoggedIn"];
@@ -52,14 +53,14 @@ const VENDOR_TABS: Tab[] = [
 function activeCustomerTab(route: string): string {
   if (route === "Favorites") return "saved";
   if (["MyInquiries", "MyVisitRequests", "MyQuoteRequests"].includes(route)) return "requests";
-  if (["CustomerDashboard", "MyReviews", "SearchHistory", "RecentlyViewed"].includes(route)) return "account";
+  if (["CustomerDashboard", "MyReviews", "SearchHistory", "RecentlyViewed", "Notifications"].includes(route)) return "account";
   return "home";
 }
 function activeVendorTab(route: string): string {
   if (route === "DashboardHome") return "dashboard";
   if (route === "Products") return "products";
   if (route === "Services") return "services";
-  if (VENDOR_ROUTES.includes(route)) return "vaccount"; // Insights, Portfolio, Profile, Settings, Requests
+  if (VENDOR_ROUTES.includes(route) || route === "Notifications") return "vaccount"; // Insights, Portfolio, Profile, Settings, Requests, Notifications
   return "vhome";
 }
 
@@ -78,6 +79,7 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [mode, setMode] = useState<Mode>("customer");
   const [hasCustomer, setHasCustomer] = useState(false);
+  const notif = useNotifications();
 
   useEffect(() => {
     const a = Keyboard.addListener("keyboardDidShow", () => setKeyboardUp(true));
@@ -89,12 +91,18 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
+        clearNotifications();
         setMode("customer");
         AsyncStorage.removeItem(MODE_KEY).catch(() => {});
       }
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // Keep the red count fresh as people move around (at most once a minute).
+  useEffect(() => {
+    if (routeName && routeName !== "Notifications" && !HIDDEN_ON.includes(routeName)) refreshNotifications();
+  }, [routeName]);
 
   // Work out the mode whenever the screen changes.
   useEffect(() => {
@@ -219,7 +227,12 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
           const on = t.key === active;
           return (
             <TouchableOpacity key={t.key} style={styles.tab} onPress={() => press(t.key)} accessibilityLabel={t.label}>
-              <FontAwesome6 name={t.icon as any} size={19} color={on ? colors.primary : colors.textSecondary} solid={on} />
+              <View>
+                <FontAwesome6 name={t.icon as any} size={19} color={on ? colors.primary : colors.textSecondary} solid={on} />
+                {(t.key === "account" || t.key === "vaccount") && notif.count > 0 && (
+                  <View style={styles.badge}><Text style={styles.badgeText}>{notif.count > 9 ? "9+" : notif.count}</Text></View>
+                )}
+              </View>
               <Text style={[styles.label, { color: on ? colors.primary : colors.textSecondary }]}>{t.label}</Text>
             </TouchableOpacity>
           );
@@ -238,6 +251,7 @@ export default function BottomNav({ routeName }: { routeName: string | null }) {
             )}
             {sheet === "vendorAccount" && (
               <>
+                {sheetItem(notif.count > 0 ? `Notifications (${notif.count})` : "Notifications", "bell", () => { setSheet(null); startAt("DashboardHome", "Notifications"); })}
                 {sheetItem("Edit Profile", "pen", () => { setSheet(null); startAt("DashboardHome", "ProfileEdit"); })}
                 {sheetItem("Requests", "inbox", () => { setSheet(null); startAt("DashboardHome", "VisitRequestsReceived"); })}
                 {sheetItem("Portfolio", "images", () => { setSheet(null); startAt("DashboardHome", "Portfolio"); })}
@@ -257,6 +271,8 @@ const styles = StyleSheet.create({
   bar: { flexDirection: "row", backgroundColor: "#0f0f0f", borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
   label: { fontSize: 10, fontWeight: "600" },
+  badge: { position: "absolute", top: -6, right: -10, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: "#dc2626", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  badgeText: { color: "#fff", fontSize: 10, fontWeight: "700" },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: { backgroundColor: "#141414", borderTopLeftRadius: 16, borderTopRightRadius: 16, borderWidth: 1, borderColor: colors.border, paddingTop: 10, paddingHorizontal: 12 },
   sheetItem: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 12 },

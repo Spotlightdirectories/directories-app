@@ -105,6 +105,8 @@ export default function ServicesScreen() {
   const [categoryId, setCategoryId] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
   const [subSubcategoryId, setSubSubcategoryId] = useState("");
+  // Optional custom title; when empty the subcategory name is the title.
+  const [ownTitle, setOwnTitle] = useState("");
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [subcategoryPickerOpen, setSubcategoryPickerOpen] = useState(false);
   const [subSubPickerOpen, setSubSubPickerOpen] = useState(false);
@@ -187,7 +189,7 @@ export default function ServicesScreen() {
   const filteredSubSubcategories = subSubcategories.filter((s) => s.name.toLowerCase().includes(subSubSearch.toLowerCase()));
 
   function resetForm() {
-    setCategoryId(""); setSubcategoryId(""); setSubSubcategoryId("");
+    setCategoryId(""); setSubcategoryId(""); setSubSubcategoryId(""); setOwnTitle("");
     setDescription(""); setPrice("");
     setPrimaryUrl(""); setPrimaryPreview("");
     setSecondaryUrl(""); setSecondaryPreview("");
@@ -240,7 +242,8 @@ export default function ServicesScreen() {
   }
 
   function currentServiceName() {
-    return subSubcategories.find((s) => s.id === subSubcategoryId)?.name
+    return ownTitle.trim()
+      || subSubcategories.find((s) => s.id === subSubcategoryId)?.name
       || subcategories.find((s) => s.id === subcategoryId)?.name || "";
   }
 
@@ -280,6 +283,15 @@ export default function ServicesScreen() {
     }
 
     const name = currentServiceName();
+    const nameSlug = slugify(name);
+    if (!nameSlug) { Alert.alert("Missing title", "Please enter a valid title for your service."); return; }
+    if (
+      savedServices.some((s) => s.id !== editingId && slugify(s.service_name) === nameSlug) ||
+      pendingServices.some((p) => slugify(p.service_name) === nameSlug)
+    ) {
+      Alert.alert("Duplicate title", "You already have a service with this title. Please choose a different title.");
+      return;
+    }
     setPendingServices((prev) => [...prev, {
       available_location_ids: locationIds,
       service_name: name, category_id: categoryId, subcategory_id: subcategoryId, sub_subcategory_id: subSubcategoryId || null,
@@ -299,6 +311,18 @@ export default function ServicesScreen() {
     setFormOpen(true);
     setLocationIds(service.available_location_ids ?? null);
     setCategoryId(service.category_id || "");
+    // Show the saved name in the title box only if it differs from the plain subcategory name.
+    setOwnTitle("");
+    (async () => {
+      const leafId = service.sub_subcategory_id || service.subcategory_id;
+      if (!leafId) return;
+      const { data } = await supabase
+        .from(service.sub_subcategory_id ? "sub_subcategories" : "subcategories")
+        .select("name")
+        .eq("id", leafId)
+        .single();
+      if (data?.name && data.name !== service.service_name) setOwnTitle(service.service_name);
+    })();
     setDescription(service.short_description || "");
     setPrice(service.starting_price != null ? String(service.starting_price) : "");
     setPrimaryUrl(service.representative_image_url || "");
@@ -360,6 +384,13 @@ export default function ServicesScreen() {
         }
 
         const name = currentServiceName();
+        const nameSlug = slugify(name);
+        if (!nameSlug) { Alert.alert("Missing title", "Please enter a valid title for your service."); setSaving(false); return; }
+        if (savedServices.some((s) => s.id !== editingId && slugify(s.service_name) === nameSlug)) {
+          Alert.alert("Duplicate title", "You already have a service with this title. Please choose a different title.");
+          setSaving(false);
+          return;
+        }
         const galleryToSave = galleryUrls.filter(Boolean);
 
         if (locationIds !== null && locationIds.length === 0) {
@@ -515,6 +546,10 @@ export default function ServicesScreen() {
                 </TouchableOpacity>
               </>
             )}
+
+            <Text style={styles.fieldLabel}>Your own title (optional)</Text>
+            <TextInput style={styles.input} value={ownTitle} onChangeText={setOwnTitle} maxLength={80} placeholder="e.g. Wedding & Birthday Cakes" placeholderTextColor={colors.textSecondary} />
+            <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 8 }}>Leave empty to use the subcategory name as your service title.</Text>
 
             {attributeDefs.length > 0 && (
               <>

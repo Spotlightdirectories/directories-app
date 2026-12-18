@@ -262,8 +262,15 @@ export default function ProductsScreen() {
 
     const subcategoryName = subcategories.find((s) => s.id === subcategoryId)?.name || "";
     const subSubName = subSubcategories.find((s) => s.id === subSubcategoryId)?.name || "";
-    const name = freeName ? ownName.trim() : composeProductName(brand, variant, subSubName || subcategoryName);
+    const name = freeName ? ownName.trim() : (ownName.trim() || composeProductName(brand, variant, subSubName || subcategoryName));
     if (freeName && !name) { Alert.alert("Missing product name", "Please type the product name."); return; }
+    if (
+      savedProducts.some((p) => p.id !== editingId && (p.product_name || "").trim().toLowerCase() === name.toLowerCase()) ||
+      pendingProducts.some((p) => (p.product_name || "").trim().toLowerCase() === name.toLowerCase())
+    ) {
+      Alert.alert("Duplicate name", "You already have a product with this name. Please give it a different title.");
+      return;
+    }
 
     if (locationIds !== null && locationIds.length === 0) {
       Alert.alert("Choose a location", "Choose at least one location, or choose All my locations.");
@@ -291,7 +298,26 @@ export default function ProductsScreen() {
     setFormOpen(true);
     setLocationIds(product.available_location_ids ?? null);
     setCategoryId(product.category_id || "");
-    setOwnName(product.product_name || "");
+    // Free-name categories always show the saved name. Other categories show it in the
+    // "own title" box only when it differs from the automatic Brand + Variant + subcategory name.
+    const isFreeCat = !!categories.find((c) => c.id === product.category_id)?.free_product_name;
+    if (isFreeCat) {
+      setOwnName(product.product_name || "");
+    } else {
+      setOwnName("");
+      (async () => {
+        const leafId = product.sub_subcategory_id || product.subcategory_id;
+        if (!leafId) return;
+        const { data } = await supabase
+          .from(product.sub_subcategory_id ? "sub_subcategories" : "subcategories")
+          .select("name")
+          .eq("id", leafId)
+          .single();
+        if (!data?.name) return;
+        const auto = composeProductName(product.brand || "", product.variant || "", data.name);
+        if (product.product_name !== auto) setOwnName(product.product_name);
+      })();
+    }
     setBrand(product.brand || "");
     setVariant(product.variant || "");
     setDescription(product.short_description || "");
@@ -348,8 +374,13 @@ export default function ProductsScreen() {
       if (editingId) {
         const subcategoryName = subcategories.find((s) => s.id === subcategoryId)?.name || "";
         const subSubName = subSubcategories.find((s) => s.id === subSubcategoryId)?.name || "";
-        const name = freeName ? ownName.trim() : composeProductName(brand, variant, subSubName || subcategoryName);
+        const name = freeName ? ownName.trim() : (ownName.trim() || composeProductName(brand, variant, subSubName || subcategoryName));
         if (freeName && !name) { Alert.alert("Missing product name", "Please type the product name."); setSaving(false); return; }
+        if (savedProducts.some((p) => p.id !== editingId && (p.product_name || "").trim().toLowerCase() === name.toLowerCase())) {
+          Alert.alert("Duplicate name", "You already have a product with this name. Please give it a different title.");
+          setSaving(false);
+          return;
+        }
         const galleryToSave = galleryUrls.filter(Boolean);
 
         if (locationIds !== null && locationIds.length === 0) {
@@ -397,7 +428,7 @@ export default function ProductsScreen() {
   function currentItemName() {
     const subcategoryName = subcategories.find((s) => s.id === subcategoryId)?.name || "";
     const subSubName = subSubcategories.find((s) => s.id === subSubcategoryId)?.name || "";
-    return freeName ? ownName : composeProductName(brand, variant, subSubName || subcategoryName);
+    return freeName ? ownName : (ownName.trim() || composeProductName(brand, variant, subSubName || subcategoryName));
   }
 
   function renderAttributeField(def: AttributeDef) {
@@ -526,6 +557,10 @@ export default function ProductsScreen() {
 
                 <Text style={styles.fieldLabel}>Model / Variant (optional)</Text>
                 <TextInput style={styles.input} value={variant} onChangeText={setVariant} placeholderTextColor={colors.textSecondary} />
+
+                <Text style={styles.fieldLabel}>Your own title (optional)</Text>
+                <TextInput style={styles.input} value={ownName} onChangeText={setOwnName} maxLength={80} placeholder="e.g. Handwoven Raffia Basket" placeholderTextColor={colors.textSecondary} />
+                <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 8 }}>Leave empty to use Brand + Model + subcategory as the product name.</Text>
               </>
             )}
 

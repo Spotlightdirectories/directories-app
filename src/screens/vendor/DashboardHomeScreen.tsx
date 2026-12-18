@@ -39,6 +39,7 @@ import { openWebPage } from "../../lib/webHandoff";
 import SpotlightMark from "../../components/SpotlightMark";
 import ReferralCard from "../../components/ReferralCard";
 import { colors } from "../../theme/colors";
+import { useNotifications, refreshNotifications } from "../../lib/notifications";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "DashboardHome">;
 
@@ -84,6 +85,8 @@ export default function DashboardHomeScreen() {
   const [verifyState, setVerifyState] = useState<"idle" | "sending" | "sent" | "retry">("idle");
   const [trialText, setTrialText] = useState<{ days: string; ended: boolean } | null>(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const notif = useNotifications();
+  useEffect(() => { refreshNotifications(); }, []);
   const [unreadRequests, setUnreadRequests] = useState(0);
   const [hiddenCounts, setHiddenCounts] = useState({ products: 0, services: 0 });
 
@@ -253,6 +256,11 @@ export default function DashboardHomeScreen() {
             source={{ uri: vendor.logo_url || "https://spotlightdirectories.com/images/default-vendor-logo.png" }}
             style={styles.profileImage}
           />
+          {notif.count > 0 && (
+            <View style={{ position: "absolute", top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: "#dc2626", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
+              <Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>{notif.count > 9 ? "9+" : notif.count}</Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -399,6 +407,10 @@ export default function DashboardHomeScreen() {
       <Modal visible={profileMenuOpen} animationType="fade" transparent onRequestClose={() => setProfileMenuOpen(false)}>
         <TouchableOpacity style={styles.menuOverlay} activeOpacity={1} onPress={() => setProfileMenuOpen(false)}>
           <View style={styles.menuCard}>
+            <TouchableOpacity style={styles.menuItem} onPress={() => { setProfileMenuOpen(false); navigation.navigate("Notifications"); }}>
+              <FontAwesome6 name="bell" size={14} color={colors.white} />
+              <Text style={styles.menuItemText}>{notif.count > 0 ? `Notifications (${notif.count})` : "Notifications"}</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.menuItem} onPress={() => { setProfileMenuOpen(false); navigation.navigate("Settings"); }}>
               <FontAwesome6 name="sliders" size={14} color={colors.white} />
               <Text style={styles.menuItemText}>Settings</Text>

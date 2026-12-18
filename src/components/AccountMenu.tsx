@@ -16,6 +16,7 @@ import { FontAwesome6 } from "@expo/vector-icons";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { supabase } from "../lib/supabase";
 import { colors } from "../theme/colors";
+import { useNotifications, refreshNotifications } from "../lib/notifications";
 
 type Identity = { name: string; logo: string | null; isVendor: boolean; isCustomer: boolean };
 
@@ -28,6 +29,7 @@ export default function AccountMenu() {
   const navigation = useNavigation<any>();
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [open, setOpen] = useState(false);
+  const notif = useNotifications();
 
   // Re-check every time the screen is shown, so logging in or out
   // elsewhere is reflected immediately when the user lands back here.
@@ -37,6 +39,7 @@ export default function AccountMenu() {
       (async () => {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) { if (active) setIdentity(null); return; }
+        refreshNotifications();
         const uid = session.user.id;
         const [{ data: vendor }, { data: customer }] = await Promise.all([
           supabase.from("vendors").select("name, logo_url").eq("auth_user_id", uid).maybeSingle(),
@@ -77,19 +80,26 @@ export default function AccountMenu() {
   return (
     <>
       <TouchableOpacity onPress={() => setOpen(true)} accessibilityLabel="Account menu" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-        {identity.logo ? (
-          <Image source={{ uri: identity.logo }} style={styles.avatarImg} />
-        ) : (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initialsOf(identity.name)}</Text>
-          </View>
-        )}
+        <View>
+          {identity.logo ? (
+            <Image source={{ uri: identity.logo }} style={styles.avatarImg} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initialsOf(identity.name)}</Text>
+            </View>
+          )}
+          {notif.count > 0 && <View style={styles.dot}><Text style={styles.dotText}>{notif.count > 9 ? "9+" : notif.count}</Text></View>}
+        </View>
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
           <Pressable style={styles.menu} onPress={() => {}}>
             <Text style={styles.menuName} numberOfLines={1}>{identity.name}</Text>
+            <TouchableOpacity style={styles.item} onPress={() => go("Notifications")}>
+              <FontAwesome6 name="bell" size={14} color={colors.white} />
+              <Text style={styles.itemText}>{notif.count > 0 ? `Notifications (${notif.count})` : "Notifications"}</Text>
+            </TouchableOpacity>
             {identity.isCustomer && (
               <TouchableOpacity style={styles.item} onPress={() => go("CustomerDashboard")}>
                 <FontAwesome6 name="user" size={14} color={colors.white} />
@@ -124,5 +134,7 @@ const styles = StyleSheet.create({
   menuName: { color: colors.textSecondary, fontSize: 12, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 },
   item: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 8 },
   itemText: { color: colors.white, fontSize: 14, fontWeight: "600" },
+  dot: { position: "absolute", top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: "#dc2626", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  dotText: { color: "#fff", fontSize: 10, fontWeight: "700" },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
 });

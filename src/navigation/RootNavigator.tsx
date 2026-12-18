@@ -30,6 +30,7 @@ import ProfileEditScreen from "../screens/vendor/ProfileEditScreen";
 import SettingsScreen from "../screens/vendor/SettingsScreen";
 import InsightsScreen from "../screens/vendor/InsightsScreen";
 import SupportScreen from "../screens/SupportScreen";
+import NotificationsScreen from "../screens/NotificationsScreen";
 
 export type RootStackParamList = {
   Home: undefined;
@@ -74,6 +75,7 @@ export type RootStackParamList = {
   Settings: undefined;
   Insights: undefined;
   Support: undefined;
+  Notifications: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -108,6 +110,7 @@ export default function RootNavigator() {
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="Insights" component={InsightsScreen} />
       <Stack.Screen name="Support" component={SupportScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 }
