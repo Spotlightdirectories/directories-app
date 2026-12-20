@@ -302,7 +302,9 @@ export default function ServiceDetailScreen() {
 
         <View style={styles.vendorMeta}>
           <View style={[styles.vendorRow, !hasImage && styles.centerRow]}>
-            <Text style={styles.vendorName}>By {vendor?.name || ""}</Text>
+            <TouchableOpacity onPress={() => navigation.navigate("VendorProfile", { slug: vendorSlug })} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Text style={styles.vendorNameLink}>By {vendor?.name || ""} ›</Text>
+            </TouchableOpacity>
             <FounderBadge slug={vendorSlug} size={12} />
             <SmallBadge status={vendor?.verification_status || "none"} />
           </View>
@@ -489,6 +491,7 @@ const styles = StyleSheet.create({
   vendorMeta: { marginBottom: 14, width: "100%" },
   vendorRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   vendorName: { color: colors.textSecondary, fontSize: 13 },
+  vendorNameLink: { color: colors.primary, fontSize: 13, fontWeight: "700" },
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
   ratingText: { color: colors.textSecondary, fontSize: 13 },
   sponsored: { color: colors.primary, fontSize: 12, fontWeight: "700", marginTop: 6, textAlign: "center" },
