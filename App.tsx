@@ -7,10 +7,16 @@ import OfflineBanner from "./src/components/OfflineBanner";
 import RootNavigator from "./src/navigation/RootNavigator";
 import { navigationRef } from "./src/navigation/navigationRef";
 import BottomNav from "./src/components/BottomNav";
+import AnimatedIntro from "./src/components/AnimatedIntro";
+import * as SplashScreen from "expo-splash-screen";
+
+// Keep the phone's still start-up screen up until our animated one is ready.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function App() {
   // The name of the screen being shown, so the bottom bar knows which version to show.
   const [routeName, setRouteName] = useState<string | null>(null);
+  const [introDone, setIntroDone] = useState(false);
   const update = () => setRouteName(navigationRef.getCurrentRoute()?.name ?? null);
 
   return (
@@ -24,6 +30,7 @@ export default function App() {
           </NavigationContainer>
         </View>
         <BottomNav routeName={routeName} />
+        {!introDone && <AnimatedIntro onDone={() => setIntroDone(true)} />}
       </View>
     </SafeAreaProvider>
   );

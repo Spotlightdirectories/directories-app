@@ -37,6 +37,15 @@
     },
     "plugins": [
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0F0F0F"
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Spotlight uses your location to show how far away vendors are and let you search by distance."
