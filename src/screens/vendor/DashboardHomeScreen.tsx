@@ -242,14 +242,13 @@ export default function DashboardHomeScreen() {
 
   return (
     <ScrollView refreshControl={refreshControl} style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <View style={styles.markRow}>
-        <SpotlightMark size={20} />
-      </View>
-
       <View style={styles.header}>
-        <View>
-          <Text style={styles.vendorName}>{vendor.name || "—"}</Text>
+        <View style={styles.headerName}>
+          <Text style={styles.vendorName} numberOfLines={2}>{vendor.name || "—"}</Text>
           <Text style={styles.spotId}>{vendor.spot_id || "—"}</Text>
+        </View>
+        <View style={styles.headerMark}>
+          <SpotlightMark size={20} />
         </View>
         <TouchableOpacity style={styles.profileIcon} onPress={() => setProfileMenuOpen(true)}>
           <Image
@@ -443,8 +442,9 @@ const styles = StyleSheet.create({
   scrollContent: { padding: 20, paddingTop: 50, paddingBottom: 60 },
   center: { flex: 1, backgroundColor: colors.dark, alignItems: "center", justifyContent: "center" },
   emptyText: { color: colors.textSecondary, fontSize: 13 },
-  markRow: { marginBottom: 16 },
-  header: { marginBottom: 20, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  header: { marginBottom: 20, flexDirection: "row", alignItems: "center" },
+  headerName: { flex: 1, paddingRight: 10 },
+  headerMark: { marginRight: 10 },
   vendorName: { color: colors.white, fontSize: 20, fontWeight: "700" },
   spotId: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
   profileIcon: { padding: 4 },
