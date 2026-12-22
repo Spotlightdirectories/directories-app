@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.spotlightdirectories.app",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Spotlight uses your location to show how far away vendors are and let you search by distance.",
-        "NSPhotoLibraryUsageDescription": "Spotlight needs access to your photos so you can add images to your products and services."
+        "NSPhotoLibraryUsageDescription": "Spotlight needs access to your photos so you can add images to your products and services.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -57,7 +58,9 @@
           "microphonePermission": false
         }
       ],
-      "react-native-compressor"
+      "react-native-compressor",
+      "expo-status-bar",
+      "expo-font"
     ],
     "extra": {
       "eas": {
